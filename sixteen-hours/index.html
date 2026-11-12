@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sixteen Hours — a cross-time-zone chat, remade three ways</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Reenie+Beanie&family=Noto+Serif+SC:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+  :root{ --blue:#2b4ac0; --pink:#f0479f; --ink:#1f2a5c; --paper:#f2eee4; --card:#fbf8f0; --rule:rgba(31,42,92,.18); }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:"Reenie Beanie",cursive}
+  #paper{position:fixed;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.6;z-index:5}
+  main{max-width:1080px;margin:0 auto;padding:56px 32px 56px}
+  .eyebrow{font-size:28px;color:var(--pink);margin:0 0 4px}
+  h1{font-weight:400;font-size:clamp(84px,11vw,132px);line-height:.85;margin:0}
+  .sub{font-size:32px;line-height:1.1;margin:12px 0 0;color:var(--blue);max-width:640px}
+  hr{border:0;border-top:1px solid var(--rule);margin:40px 0}
+  .source{display:grid;grid-template-columns:340px 1fr;gap:48px;align-items:center}
+  .chat{display:flex;flex-direction:column;gap:12px}
+  .bubble{font-size:32px;line-height:1;padding:10px 16px 8px;border:1.5px solid currentColor;border-radius:16px;max-width:290px}
+  .bubble small{display:block;font-size:20px;opacity:.7;margin-top:4px}
+  .bubble.her{color:var(--pink);align-self:flex-start;border-bottom-left-radius:4px}
+  .bubble.me{color:var(--blue);align-self:flex-end;border-bottom-right-radius:4px}
+  .label{font-size:28px;margin:0 0 6px;color:var(--pink)}
+  .source p{margin:0;font-size:28px;line-height:1.2}
+  .pk{color:var(--pink)} .bl{color:var(--blue)}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:6px}
+  .card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--rule);padding:0;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:transform .2s, box-shadow .2s}
+  .card:hover{transform:translateY(-4px) rotate(-.5deg);box-shadow:0 10px 0 -4px rgba(31,42,92,.08)}
+  .card .top{display:flex;justify-content:space-between;align-items:baseline;padding:12px 18px 0;font-size:26px}
+  .card .top .n{opacity:.5} .card .top .v{color:var(--pink)}
+  .card canvas{display:block;width:100%;aspect-ratio:3/2}
+  .card .body{padding:0 18px 18px;display:flex;flex-direction:column;flex:1}
+  .card h2{font-weight:400;font-size:38px;line-height:.95;margin:0 0 8px}
+  .card p{margin:0 0 14px;font-size:25px;line-height:1.1;color:var(--blue);flex:1}
+  .card .play{font-size:30px;color:var(--pink);line-height:1}
+  footer{margin-top:44px;font-size:24px;opacity:.6}
+  #view{position:fixed;inset:0;background:var(--paper);display:none;z-index:10}
+  #view.open{display:block}
+  #view iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  #back{position:absolute;top:14px;left:16px;z-index:2;background:var(--paper);border:1px solid var(--rule);border-radius:999px;font:26px "Reenie Beanie",cursive;color:var(--ink);cursor:pointer;padding:2px 14px 0}
+  #back:hover{color:var(--pink);border-color:var(--pink)}
+  @media (max-width:860px){ .cards{grid-template-columns:1fr} .source{grid-template-columns:1fr;gap:28px} }
+</style>
+</head>
+<body>
+<div id="paper"></div>
+<main>
+  <p class="eyebrow">unnatural transformation · part 1</p>
+  <h1>Sixteen Hours</h1>
+  <p class="sub">One chat between Los Angeles and Chengdu, remade in three media that don't seem to fit it.</p>
+
+  <hr>
+  <section class="source">
+    <div class="chat">
+      <div class="bubble her">have you eaten?<small>her 18:05</small></div>
+      <div class="bubble me">mom it's 2am here<small>my 02:05</small></div>
+    </div>
+    <div>
+      <p class="label">the source</p>
+      <p>My WeChat with my mom. I'm in <span class="bl">Los Angeles</span>; she's in <span class="pk">Chengdu</span>, sixteen hours ahead. Messages arrive instantly, but they're written for a different time of day — her dinner-time "have you eaten?" lands at my 2am, her "good night" is my morning.</p>
+    </div>
+  </section>
+
+  <hr>
+  <p class="label">three translations</p>
+  <section class="cards">
+    <button class="card" data-go="earth"><div class="top"><span class="n">01</span><span class="v">push</span></div>
+      <canvas data-pic="earth" width="600" height="400"></canvas>
+      <div class="body"><h2>Turn the Earth to Speak</h2><p>A message only leaves when her side of the planet faces the sun. You turn the Earth yourself — and it turns back when you let go.</p><span class="play">play →</span></div></button>
+    <button class="card" data-go="eyes"><div class="top"><span class="n">02</span><span class="v">miss</span></div>
+      <canvas data-pic="eyes" width="600" height="400"></canvas>
+      <div class="body"><h2>Messages That Arrive When You're Not Looking</h2><p>Her evening only plays while your eyes are closed. Open them and it stops mid-sentence.</p><span class="play">play →</span></div></button>
+    <button class="card" data-go="call"><div class="top"><span class="n">03</span><span class="v">wait</span></div>
+      <canvas data-pic="call" width="600" height="400"></canvas>
+      <div class="body"><h2>Find a Time to Call</h2><p>Every day until New Year's Eve, find one hour when you're both free — before the page tears off.</p><span class="play">play →</span></div></button>
+  </section>
+
+  <footer>Jia Yang · 2026</footer>
+</main>
+
+<div id="view"><button id="back">← back</button><iframe id="frame" allow="camera; autoplay" title="game"></iframe></div>
+
+<script>
+(() => {
+(function(){ const c = document.createElement("canvas"); c.width = c.height = 300; const x = c.getContext("2d");
+  const d = x.createImageData(300,300);
+  for (let i=0;i<d.data.length;i+=4){ const v = 150 + Math.random()*90; d.data[i]=v; d.data[i+1]=v*.98; d.data[i+2]=v*.93; d.data[i+3] = Math.random()<.35 ? 45 : 0; }
+  x.putImageData(d,0,0); document.getElementById("paper").style.backgroundImage = `url(${c.toDataURL()})`; })();
+
+function pen(seed){ let s = seed; const r = () => (s = (s*16807) % 2147483647) / 2147483647; const j = a => (r()-.5)*2*a;
+  return { r, j,
+    line(c,x1,y1,x2,y2,a=1.2){ const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy)||1, nx=-dy/L, ny=dx/L, bow=(r()-.5)*Math.min(4,L*.02);
+      c.beginPath(); c.moveTo(x1+j(a), y1+j(a)); c.quadraticCurveTo((x1+x2)/2+nx*bow+j(a), (y1+y2)/2+ny*bow+j(a), x2+j(a), y2+j(a)); c.stroke(); },
+    circle(c,cx,cy,rad,a=1.2,fill=false){ const st = r()*6.28, over = fill ? 0 : .2, n = Math.max(16, rad*.45|0);
+      c.beginPath(); for (let i=0;i<=n;i++){ const t = st + (6.28+over)*i/n, rr = rad + j(a)*.6; const x = cx + Math.cos(t)*rr, y = cy + Math.sin(t)*rr; i ? c.lineTo(x,y) : c.moveTo(x,y); } fill ? c.fill() : c.stroke(); },
+    curve(c,x1,y1,qx,qy,x2,y2,a=1.2){ c.beginPath(); c.moveTo(x1+j(a),y1+j(a)); c.quadraticCurveTo(qx+j(a*2),qy+j(a*2),x2+j(a),y2+j(a)); c.stroke(); } }; }
+const BLUE = "#2b4ac0", PINK = "#f0479f", INK = "#1f2a5c";
+
+function drawPic(cv){
+  const c = cv.getContext("2d"), p = pen(cv.dataset.pic.length*991 + 7), W = cv.width, H = cv.height, kind = cv.dataset.pic;
+  c.lineCap = "round"; c.lineJoin = "round";
+  if (kind === "earth"){
+    const cx = W*.6, cy = H*.52, R = H*.33;
+    c.strokeStyle = PINK; c.lineWidth = 3; p.circle(c, W*.18, cy, H*.08);
+    for (let i=0;i<10;i++){ const a = i*6.28/10; p.line(c, W*.18+Math.cos(a)*H*.12, cy+Math.sin(a)*H*.12, W*.18+Math.cos(a)*H*.16, cy+Math.sin(a)*H*.16); }
+    c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 6.28); c.clip();
+    c.strokeStyle = "rgba(43,74,192,.5)"; c.lineWidth = 2; for (let d=0; d<R*1.4; d+=10) p.line(c, cx + d - R*.2, cy - R, cx + d + R*.4, cy + R, 1);
+    c.strokeStyle = "rgba(240,71,159,.45)"; for (let d=-R; d<-R*.35; d+=13) p.line(c, cx + d, cy - R, cx + d + 30, cy + R, 1);
+    c.restore();
+    c.strokeStyle = BLUE; c.lineWidth = 3; p.circle(c, cx, cy, R, 1.8); c.lineWidth = 1.6; p.curve(c, cx, cy - R, cx - R*.45, cy, cx, cy + R); p.line(c, cx - R, cy, cx + R, cy, 1.5);
+    c.strokeStyle = INK; c.lineWidth = 2.6; p.curve(c, cx + R*.25, cy - R*1.2, cx + R*1.0, cy - R*1.25, cx + R*1.2, cy - R*.5);
+    p.line(c, cx + R*1.2, cy - R*.5, cx + R*1.04, cy - R*.62); p.line(c, cx + R*1.2, cy - R*.5, cx + R*1.27, cy - R*.68);
+  }
+  if (kind === "eyes"){
+    c.strokeStyle = "rgba(240,71,159,.35)"; c.lineWidth = 2.6;
+    for (const [x,y] of [[.2,.25],[.78,.2],[.15,.78],[.8,.8],[.5,.12]]){ for (let d=0; d<50; d+=6) p.line(c, W*x - 60, H*y + d - 25, W*x + 60, H*y + d - 10, 1.5); }
+    const cx = W*.5, cy = H*.48, w = W*.4; c.strokeStyle = BLUE; c.lineWidth = 3.5;
+    p.curve(c, cx - w/2, cy, cx, cy + w*.22, cx + w/2, cy);
+    for (let i=1;i<=6;i++){ const t = i/7, x = cx - w/2 + w*t, y = cy + Math.sin(Math.PI*t)*w*.11; p.line(c, x, y, x + (t-.5)*18, y + 22); }
+  }
+  if (kind === "call"){
+    const x0 = W*.08, x1 = W*.92, cw = (x1-x0)/24, y1 = H*.3, y2 = H*.55, rh = H*.16;
+    c.strokeStyle = "rgba(31,42,92,.4)"; c.lineWidth = 1.6; for (const y of [y1, y2]){ p.line(c,x0,y,x1,y); p.line(c,x1,y,x1,y+rh); p.line(c,x1,y+rh,x0,y+rh); p.line(c,x0,y+rh,x0,y); }
+    const blocks = [[y1,0,7,BLUE],[y1,9,14,BLUE],[y1,23,24,BLUE],[y2,0,2,PINK],[y2,7,15,PINK],[y2,17,24,PINK]];
+    for (const [y,a,b,col] of blocks){ c.strokeStyle = col; c.lineWidth = 2; const x = x0 + a*cw, w = (b-a)*cw;
+      p.line(c,x+3,y+4,x+w-3,y+4); p.line(c,x+w-3,y+4,x+w-3,y+rh-4); p.line(c,x+w-3,y+rh-4,x+3,y+rh-4); p.line(c,x+3,y+rh-4,x+3,y+4);
+      c.save(); c.beginPath(); c.rect(x+3,y+4,w-6,rh-8); c.clip(); c.lineWidth = 1.2; for (let d=-rh; d<w; d+=8) p.line(c, x + d, y + rh, x + d + rh, y, .8); c.restore(); }
+    const px = x0 + 15.5*cw, py = (y1 + rh + y2)/2;
+    c.strokeStyle = INK; c.lineWidth = 2.6; p.line(c, px - 26, py - 8, px + 26, py - 8); p.line(c, px - 26, py, px + 26, py); p.circle(c, px - 29, py + 4, 9); p.circle(c, px + 29, py + 4, 9);
+  }
+}
+document.querySelectorAll(".card canvas").forEach(drawPic);
+
+const view = document.getElementById("view"), frame = document.getElementById("frame");
+const FILES = { earth:"earth.html", eyes:"eyes.html", call:"call.html" };
+function route(){
+  const k = location.hash.slice(1);
+  if (FILES[k]){ if (!frame.src.endsWith(FILES[k])) frame.src = FILES[k]; view.classList.add("open"); setTimeout(() => frame.focus(), 300); }
+  else { view.classList.remove("open"); frame.src = "about:blank"; }
+}
+document.querySelectorAll(".card").forEach(el => el.addEventListener("click", () => { location.hash = el.dataset.go; }));
+document.getElementById("back").addEventListener("click", () => { location.hash = ""; });
+addEventListener("hashchange", route); route();
+})();
+</script>
+</body>
+</html>
