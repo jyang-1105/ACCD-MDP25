@@ -43,42 +43,18 @@
 <p class="small">Jia Yang (Dog) with my partner (Meerkat) · ESP32, Adafruit IO</p>
 
 <h2>System</h2>
-<svg viewBox="0 0 680 250" role="img" aria-label="The Dog sends its tap rhythm to the feed dog-rhythm, which the Meerkat reads. The Meerkat sends its distance to the feed meerkat, which the Dog reads.">
-  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
-  <g fill="none" stroke="#000" stroke-width="1.2">
-    <rect x="1" y="30" width="170" height="190"/>
-    <rect x="509" y="30" width="170" height="190"/>
-    <rect x="225" y="1" width="230" height="248" stroke-dasharray="3 4" stroke="#999"/>
-    <path d="M171 85 H243" marker-end="url(#a)"/><path d="M437 85 H507" marker-end="url(#a)"/>
-    <path d="M509 175 H439" marker-end="url(#a)"/><path d="M243 175 H173" marker-end="url(#a)"/>
-  </g>
-  <g font-size="12">
-    <text x="14" y="54" font-size="15">Clingy Dog</text>
-    <text x="14" y="90">in: piezo (tap)</text>
-    <text x="14" y="112">out: LED, servo tail</text>
-    <text x="522" y="54" font-size="15">Alert Meerkat</text>
-    <text x="522" y="90">in: ultrasonic (cm)</text>
-    <text x="522" y="112">out: LEDs, buzzer</text>
-    <text x="340" y="22" text-anchor="middle" fill="#777">Adafruit IO</text>
-    <text x="340" y="70" text-anchor="middle" fill="#777">dog-rhythm</text>
-    <text x="340" y="92" text-anchor="middle">"0,300,600,1200"</text>
-    <text x="340" y="160" text-anchor="middle" fill="#777">meerkat</text>
-    <text x="340" y="182" text-anchor="middle">30 · 13 · 8 (cm)</text>
-    <text x="14" y="200" fill="#777">sends after 1.5 s quiet</text>
-    <text x="522" y="200" fill="#777">sends on change</text>
-  </g>
-</svg>
+<figure><img src="media/system.png" alt="Communication diagram: Clingy Dog (piezo disc, event-based, LED) and Alert Meerkat (ultrasonic, continuous, LCD) on two desks in the same room, connected through Adafruit IO over WiFi. The dog's tap rhythm plays back on the meerkat's piezo buzzer; the meerkat's distance moves the dog's micro servo."></figure>
 
 <h2>The brief</h2>
 <ul>
-  <li><span>Environment</span>Different places. Everything goes through Adafruit IO.</li>
+  <li><span>Environment</span>Same room, two desks. Since everything goes through Adafruit IO, they could be anywhere.</li>
   <li><span>Worldviews</span>Unrelated. Touch vs. distance.</li>
   <li><span>Mobile?</span>Stationary. Only the tail moves, because of the other creature.</li>
-  <li><span>Processing</span>Dog: catches spikes and records when they happen. Meerkat: sorts distance into levels.</li>
+  <li><span>Processing</span>Dog: event-based, records the gaps between taps. Meerkat: continuous, keeps measuring hand distance.</li>
   <li><span>Encoding</span>Dog: tap times in ms, <code>0,300,600,1200</code>. Meerkat: one number in cm, 30 = nobody.</li>
-  <li><span>Transmission</span>Intermittent (30 messages/min limit), about 2–3 s delay.</li>
+  <li><span>Transmission</span>Dog sends when the taps stop. Meerkat sends when the distance changes. About 2–3 s delay (30 messages/min limit).</li>
   <li><span>Send + receive</span>At the same time. No turns.</li>
-  <li><span>Perceptible?</span>Partly. You see the light and the tail and hear the beeps; the messages are just numbers.</li>
+  <li><span>Perceptible?</span>Partly. You see the LED, the LCD and the tail and hear the beeps; the messages themselves are just numbers.</li>
 </ul>
 
 <h2>Process</h2>
