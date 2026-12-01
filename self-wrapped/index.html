@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self Wrapped</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: an over-confident year-end app report, then a plain page with nothing to sell
+IDEA: a Wrapped-style story you tap through, built from the user's own words
+PICTURE: one huge number or word per card on a flat colour field, one big shape bleeding off the edge
+COLOUR and TYPE: magenta, tangerine, yellow, cobalt, lilac; Archivo expanded black. Ending: white, black, browser-default serif
+LAYOUT: phone-sized stage, story bars on top, tap right to go on, left to go back
+*/
+:root{color-scheme:light dark;--out:light-dark(#e6e6e3,#1c1c1c);
+  --mag:#ff3d8b;--tan:#ff6b1a;--yel:#ffe14d;--cob:#1e2bd6;--lil:#c8b6ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--out);font:500 17px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;overflow:hidden;
+  display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+.stage{position:relative;width:min(420px,100vw);height:min(880px,100dvh);overflow:hidden;background:#000;color:#000}
+@media(min-width:600px) and (min-height:700px){.stage{height:min(860px,calc(100dvh - 48px));border-radius:28px}}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:72px 28px 32px;overflow:hidden}
+.screen[hidden]{display:none}
+.big{font-stretch:125%;font-weight:900;line-height:.9;letter-spacing:-.02em;overflow-wrap:normal;word-break:normal;hyphens:none;max-width:100%}
+h1,h2{margin:0;font-stretch:125%;font-weight:850;font-size:40px;line-height:1.02;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}
+button{font:inherit;cursor:pointer}
+.btn{align-self:flex-start;min-height:52px;padding:0 26px;border:0;border-radius:999px;background:#000;color:#fff;font-weight:800;font-size:17px}
+.btn:focus-visible,textarea:focus-visible,input:focus-visible,.link:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 6px #000}
+.ghost{background:transparent;color:#000;border:2px solid #000}
+/* intro */
+.s-intro{background:var(--cob);color:#fff;justify-content:flex-end;gap:20px}
+.s-intro .btn{background:#fff;color:#000}
+.s-intro .big{font-size:clamp(76px,24vw,104px)}
+.disc{position:absolute;border-radius:50%;pointer-events:none}
+.s-intro>*:not(.disc){position:relative;z-index:1}
+.s-intro .disc{width:520px;height:520px;background:var(--mag);top:-250px;right:-260px}
+.s-intro .disc+.disc{width:200px;height:200px;background:var(--yel);top:-60px;left:-70px;right:auto}
+/* input */
+.s-input{background:var(--lil);gap:18px;overflow-y:auto;padding-top:48px}
+.s-input label{display:block;font-weight:800;font-size:18px;line-height:1.2;margin-bottom:8px}
+textarea{width:100%;min-height:96px;padding:12px 14px;border:2px solid #000;border-radius:14px;background:#fff;color:#000;
+  font:500 16px/1.45 Archivo,Arial,sans-serif;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:8px}
+.hint{font-size:14px;min-height:20px}
+/* loading */
+.s-load{background:#000;color:#fff;justify-content:center;gap:22px}
+.meter{height:10px;border-radius:5px;background:#333;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--mag);transition:width 3.2s linear}
+.term{font-weight:700;font-size:20px;min-height:28px}
+/* report */
+.s-report{padding:0;cursor:pointer;user-select:none}
+.bars{position:absolute;z-index:3;top:16px;left:14px;right:14px;display:flex;gap:4px}
+.bars i{flex:1;height:4px;border-radius:2px;background:currentColor;opacity:.3}
+.bars i.on{opacity:1}
+.card{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;
+  padding:64px 28px calc(60px + env(safe-area-inset-bottom))}
+.card>*:not(.shape){position:relative;z-index:1}
+.card .lead{font-weight:800;font-size:22px;line-height:1.15}
+.card .big{font-size:clamp(84px,30vw,148px)}
+.card .cap{font-size:19px;font-weight:600;line-height:1.3;max-width:28ch}
+.card .tap{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));text-align:center;font-size:13px;opacity:.75}
+.shape{position:absolute;z-index:0;pointer-events:none}
+.c-count .shape{width:440px;height:440px;border-radius:50%;background:var(--yel);top:-120px;left:-170px}
+.c-top .shape{top:44px;left:0;right:0;height:40%;background:repeating-linear-gradient(0deg,#000 0 18px,transparent 18px 40px)}
+.c-label .shape{width:380px;height:380px;border-radius:50% 50% 0 0;background:var(--mag);top:40px;right:-150px}
+.c-mood .big{font-size:clamp(56px,17vw,84px)}
+.card .fine{font-size:13px;line-height:1.35;font-weight:500;opacity:.75;max-width:32ch;margin-top:4px}
+.c-mood .shape{width:300px;height:300px;border-radius:50%;border:44px solid rgba(255,255,255,.55);top:70px;left:-90px}
+.donut{position:relative;width:min(260px,70%,34vh);aspect-ratio:1;align-self:center;margin:auto 0}
+.legend{position:relative;display:grid;gap:6px;font-size:16px;font-weight:600}
+.legend span{display:flex;align-items:center;gap:10px}
+.legend b{width:16px;height:16px;border-radius:4px;flex:none}
+.legend em{font-style:normal;margin-left:auto;font-variant-numeric:tabular-nums}
+.share{position:relative;background:#fff;border-radius:22px;padding:22px;display:grid;gap:12px;box-shadow:8px 8px 0 #000}
+.share dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;font-size:16px}
+.share dt{font-weight:600}.share dd{margin:0;font-weight:850;text-align:right;overflow-wrap:anywhere}
+.share .big{font-size:44px;line-height:.95}
+/* turn + end: no design on purpose */
+.s-turn,.s-end{background:#fff;color:#000;font:18px/1.5 "Times New Roman",Times,serif;justify-content:center;gap:24px}
+.s-turn p,.s-end p{max-width:30ch}
+.blank{display:flex;align-items:baseline;gap:8px;font-size:30px}
+.blank input{flex:1;border:0;border-bottom:1px solid #000;font:30px "Times New Roman",Times,serif;background:transparent;color:#000;padding:2px 0;border-radius:0}
+.link{align-self:flex-start;background:none;border:0;padding:8px 0;font:18px "Times New Roman",Times,serif;color:#000;text-decoration:underline;text-underline-offset:3px}
+.mine{font-size:34px;line-height:1.2;overflow-wrap:anywhere}
+.recount{align-self:flex-start;background:var(--mag);color:#000;font:700 15px/1.35 Archivo,Arial,sans-serif;padding:10px 14px;border-radius:12px;max-width:100%;
+  opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+.recount.in{opacity:1;transform:none}
+.enter{animation:pop .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+@media(prefers-reduced-motion:reduce){.enter{animation:none}.meter i,.recount{transition:none}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+
+  <section class="screen s-intro" id="intro">
+    <span class="disc"></span><span class="disc"></span>
+    <p class="big" id="introTitle"></p>
+    <p id="introSub"></p>
+    <button class="btn" id="startBtn"></button>
+  </section>
+
+  <section class="screen s-input" id="input" hidden>
+    <form id="form" style="display:grid;gap:18px">
+      <div id="qs" style="display:grid;gap:18px"></div>
+      <p class="hint" id="hint" aria-live="polite"></p>
+      <div class="row">
+        <button class="btn" type="submit" id="readBtn"></button>
+        <button class="btn ghost" type="button" id="sampleBtn"></button>
+      </div>
+    </form>
+  </section>
+
+  <section class="screen s-load" id="load" hidden>
+    <p class="term" id="term"></p>
+    <div class="meter"><i id="meter"></i></div>
+  </section>
+
+  <section class="screen s-report" id="report" hidden aria-live="polite">
+    <div class="bars" id="bars"></div>
+    <div id="card"></div>
+  </section>
+
+  <section class="screen s-turn" id="turn" hidden>
+    <p id="turnText"></p>
+    <form id="turnForm" style="display:grid;gap:20px">
+      <label class="blank"><span id="turnLabel"></span><input id="me" autocomplete="off" maxlength="140"></label>
+      <button class="link" type="submit" id="doneBtn"></button>
+    </form>
+  </section>
+
+  <section class="screen s-end" id="end" hidden>
+    <p class="mine" id="mine"></p>
+    <p class="recount" id="recount"></p>
+    <button class="link" id="againBtn"></button>
+  </section>
+
+</main>
+<script>
+{
+/* ============================================================
+   COPY: every sentence the audience reads is here.
+   These are placeholders. Rewrite all of them in your own words
+   before you present or submit (no AI-written text in the object).
+   ============================================================ */
+const COPY = {
+  introTitle: "Your year, read.",
+  introSub: "Tell me about your year. I'll tell you who you are.",
+  start: "Start",
+  questions: [
+    "What was this year like for you?",
+    "Describe yourself in a few sentences.",
+    "What happened this year that you still think about?"
+  ],
+  read: "Read me",
+  sample: "Use sample answers",
+  empty: "Write something first.",
+  loading: ["Tokenizing your year", "Clustering semantic fields", "Modeling emotional valence",
+            "Normalizing your personality", "Ranking your feelings", "Almost you"],
+  tap: "Tap to continue",
+  countLead: "You gave me",
+  countCap: s => `words. ${s.sentences} sentences, ${s.chars} characters.`,
+  topLead: "Your top word was",
+  topCap: s => `You said it ${s.topCount} ${s.topCount === 1 ? "time" : "times"}.`,
+  labelLead: "You are",
+  labelCap: s => `${s.label}-type.`,
+  lenLead: "How long your words are",
+  moodLead: "Your mood colour is",
+  moodCap: "Calculated from your answers.",
+  /* Fine print under the mood colour card, like a horoscope app's disclaimer.
+     Write it yourself. Leave empty ("") to hide it. */
+  disclaimer: "",
+  shareTitle: "My year, read",
+  shareRows: s => [["Words", s.words], ["Top word", s.top], ["Type", `${s.pct}% ${s.label}`], ["Mood", s.mood.name]],
+  copyBtn: "Copy my Wrapped",
+  copied: "Copied",
+  turnText: "That was the machine's reading. Now write one line yourself.",
+  turnLabel: "I am",
+  done: "Done",
+  recount: s => `${s.words} ${s.words === 1 ? "word" : "words"}. Top word: “${s.top}”. You are ${s.pct}% ${s.label}-type.`,
+  again: "Start over",
+  lenBuckets: ["1–2 letters", "3–5", "6–8", "9+"],
+  moods: [["Fog Blue", "#8fa8c8"], ["Late Tangerine", "#ff8a3d"], ["Hospital Mint", "#9fe3c4"], ["Bruise Purple", "#6b4fa3"],
+          ["Receipt White", "#f1efe6"], ["Brake Light", "#e52a2a"], ["Tired Yellow", "#e9d36b"], ["Screen Grey", "#9a9ca3"]]
+};
+
+/* Sample answers for the demo: paste your own real text here (leave empty to hide the button) */
+const DEMO = ["", "", ""];
+
+/* Personality rules: the machine's whole "understanding". Edit freely. */
+const TYPES = {
+  Tired:   ["tired", "exhaust", "sleep", "late", "累", "困", "睡"],
+  Busy:    ["work", "project", "deadline", "class", "busy", "school", "忙", "作业", "上课"],
+  Soft:    ["love", "miss", "home", "family", "friend", "想", "家", "爱"],
+  Anxious: ["worry", "scared", "anxious", "stress", "afraid", "焦虑", "怕", "压力"],
+  Bright:  ["happy", "fun", "good", "excited", "great", "开心", "快乐", "好玩"]
+};
+const UNREADABLE = "Unreadable";
+const STOP = new Set(("a an the and or but so to of in on at for with from by is am are was were be been being i me my mine you your it its " +
+  "this that these those he she they them we us our not no do did does have has had just very really also as if then than there " +
+  "what when who how all can will would could should about into out up down more some any one like 的 了 是 我 你 他 她 在 和 就 也 都 很 " +
+  "一个 这 那 有 没有 不 吗 啊 吧 呢 着 过 还 被 把 让").split(" "));
+const PALETTE = ["#ff3d8b", "#ffe14d", "#ff6b1a", "#c8b6ff"];
+
+const $ = id => document.getElementById(id);
+const screens = ["intro", "input", "load", "report", "turn", "end"];
+const show = name => screens.forEach(s => $(s).hidden = s !== name);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- the machine's reading ---------- */
+function analyze(text) {
+  const t = text.trim();
+  let words = [];
+  if (window.Intl && Intl.Segmenter) {
+    for (const s of new Intl.Segmenter(undefined, { granularity: "word" }).segment(t)) if (s.isWordLike) words.push(s.segment.toLowerCase());
+  } else words = t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || [];
+  const freq = new Map();
+  for (const w of words) if (!STOP.has(w)) freq.set(w, (freq.get(w) || 0) + 1);
+  const ranked = [...freq].sort((a, b) => b[1] - a[1]);
+  const lower = t.toLowerCase();
+  const typeCounts = Object.entries(TYPES).map(([name, keys]) => [name, keys.reduce((n, k) =>
+    n + (/[a-z]/.test(k) ? words.filter(w => w.startsWith(k)).length : lower.split(k).length - 1), 0)]);
+  typeCounts.sort((a, b) => b[1] - a[1]);
+  const matched = typeCounts.reduce((n, c) => n + c[1], 0);
+  const lens = [0, 0, 0, 0];
+  for (const w of words) { const L = [...w].length; lens[L <= 2 ? 0 : L <= 5 ? 1 : L <= 8 ? 2 : 3]++; }
+  let h = 0; for (const ch of t) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  const [mName, mHex] = COPY.moods[h % COPY.moods.length];
+  return {
+    words: words.length, chars: [...t].length,
+    sentences: t.split(/[.!?。！？\n]+/).filter(s => s.trim()).length,
+    top: ranked[0] ? ranked[0][0] : "…", topCount: ranked[0] ? ranked[0][1] : 0,
+    label: matched ? typeCounts[0][0] : UNREADABLE, pct: matched ? Math.round(typeCounts[0][1] / matched * 100) : 100,
+    lens, mood: { name: mName, hex: mHex }
+  };
+}
+
+/* ---------- small helpers ---------- */
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function inkFor(hex) {
+  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255;
+  return (r * 299 + g * 587 + b * 114) / 1000 > 140 ? "#000" : "#fff";
+}
+/* shrink big type until every word fits its line (never breaks inside a word) */
+function fit(node, min = 26) {
+  node.style.fontSize = "";
+  let s = parseFloat(getComputedStyle(node).fontSize);
+  while (s > min && node.scrollWidth > node.clientWidth + 1) { s -= 2; node.style.fontSize = s + "px"; }
+}
+function refit() { document.querySelectorAll(".screen:not([hidden]) .big").forEach(n => fit(n)); }
+/* numbers count up after their final width has been fitted */
+function runCounters(root) {
+  root.querySelectorAll("[data-count]").forEach(n => {
+    const to = +n.dataset.count, suf = n.dataset.suffix || "";
+    if (reduce || to < 2) { n.textContent = to + suf; return; }
+    const t0 = performance.now();
+    const step = now => { const p = Math.min(1, (now - t0) / 900); n.textContent = Math.round(to * (1 - (1 - p) ** 3)) + suf; if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+function donut(values) {
+  const total = values.reduce((a, b) => a + b, 0) || 1, R = 40, C = 2 * Math.PI * R;
+  let off = 0;
+  const arcs = values.map((v, i) => {
+    const len = v / total * C, a = `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${PALETTE[i]}" stroke-width="20"
+      stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"/>`;
+    off += len; return a;
+  }).join("");
+  return `<svg class="donut" viewBox="0 0 100 100" role="img" aria-label="Word length chart">${arcs}</svg>`;
+}
+
+/* ---------- intro + input ---------- */
+$("introTitle").textContent = COPY.introTitle;
+$("introSub").textContent = COPY.introSub;
+$("startBtn").textContent = COPY.start;
+$("readBtn").textContent = COPY.read;
+$("sampleBtn").textContent = COPY.sample;
+$("sampleBtn").hidden = !DEMO.some(d => d.trim());
+$("qs").innerHTML = COPY.questions.map((_, i) => `<div><label for="q${i}"></label><textarea id="q${i}"></textarea></div>`).join("");
+COPY.questions.forEach((q, i) => document.querySelector(`label[for=q${i}]`).textContent = q);
+$("startBtn").onclick = () => { show("input"); $("q0").focus(); };
+$("sampleBtn").onclick = () => DEMO.forEach((d, i) => { if ($("q" + i)) $("q" + i).value = d; });
+
+let stats = null, cards = [], idx = 0;
+
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const text = COPY.questions.map((_, i) => $("q" + i).value).join("\n");
+  if (!text.trim()) { $("hint").textContent = COPY.empty; return; }
+  $("hint").textContent = "";
+  stats = analyze(text);
+  runLoading();
+};
+
+/* ---------- fake thinking ---------- */
+function runLoading() {
+  show("load");
+  const m = $("meter"); m.style.transition = "none"; m.style.width = "0";
+  let i = 0; $("term").textContent = COPY.loading[0] + "…";
+  const tick = setInterval(() => { i = (i + 1) % COPY.loading.length; $("term").textContent = COPY.loading[i] + "…"; }, 520);
+  requestAnimationFrame(() => requestAnimationFrame(() => { m.style.transition = ""; m.style.width = "100%"; }));
+  setTimeout(() => { clearInterval(tick); buildCards(); idx = 0; show("report"); renderCard(); }, reduce ? 1200 : 3300);
+}
+
+/* ---------- the report cards ---------- */
+function buildCards() {
+  const s = stats;
+  cards = [
+    { cls: "c-count", bg: "var(--mag)", ink: "#000", fill(c) {
+        const b = el("p", "big", s.words); b.dataset.count = s.words;
+        c.append(el("p", "lead", COPY.countLead), b, el("p", "cap", COPY.countCap(s))); } },
+    { cls: "c-top", bg: "var(--tan)", ink: "#000", fill(c) {
+        c.append(el("p", "lead", COPY.topLead), el("p", "big", s.top), el("p", "cap", COPY.topCap(s))); } },
+    { cls: "c-label", bg: "var(--yel)", ink: "var(--cob)", fill(c) {
+        const b = el("p", "big", s.pct + "%"); b.dataset.count = s.pct; b.dataset.suffix = "%";
+        c.append(el("p", "lead", COPY.labelLead), b, el("p", "cap", COPY.labelCap(s))); } },
+    { cls: "c-len", bg: "var(--cob)", ink: "#fff", fill(c) {
+        c.style.justifyContent = "flex-start"; c.style.paddingTop = "72px";
+        c.append(el("p", "lead", COPY.lenLead)); c.insertAdjacentHTML("beforeend", donut(s.lens));
+        const lg = el("div", "legend");
+        COPY.lenBuckets.forEach((name, i) => { const r = el("span"); const sw = el("b"); sw.style.background = PALETTE[i];
+          r.append(sw, el("span", null, name), el("em", null, s.lens[i])); lg.append(r); });
+        c.append(lg); } },
+    { cls: "c-mood", bg: s.mood.hex, ink: inkFor(s.mood.hex), fill(c) {
+        c.append(el("p", "lead", COPY.moodLead), el("p", "big", s.mood.name), el("p", "cap", COPY.moodCap));
+        if (COPY.disclaimer) c.append(el("p", "fine", COPY.disclaimer)); } },
+    { cls: "c-share", bg: "var(--lil)", ink: "#000", fill(c) {
+        c.style.justifyContent = "center";
+        const box = el("div", "share"); box.append(el("p", "big", COPY.shareTitle));
+        const dl = el("dl"); COPY.shareRows(s).forEach(([k, v]) => dl.append(el("dt", null, k), el("dd", null, v))); box.append(dl);
+        const btn = el("button", "btn", COPY.copyBtn); btn.type = "button";
+        btn.onclick = ev => { ev.stopPropagation();
+          const txt = COPY.shareTitle + "\n" + COPY.shareRows(s).map(r => r.join(": ")).join("\n");
+          const ok = () => btn.textContent = COPY.copied;
+          try { navigator.clipboard.writeText(txt).then(ok, ok); } catch (_) { ok(); } };
+        c.append(box, btn); } }
+  ];
+  $("bars").innerHTML = cards.map(() => "<i></i>").join("");
+}
+function renderCard() {
+  const k = cards[idx], c = el("div", "card " + k.cls + (reduce ? "" : " enter"));
+  $("report").style.background = k.bg; $("report").style.color = k.ink;
+  c.append(el("span", "shape"));
+  if (idx === 0) c.append(el("span", "tap", COPY.tap));
+  $("card").replaceChildren(c);
+  k.fill(c); c.querySelectorAll(".big").forEach(n => fit(n)); runCounters(c);
+  [...$("bars").children].forEach((b, i) => b.classList.toggle("on", i <= idx));
+}
+function next() { if (idx < cards.length - 1) { idx++; renderCard(); } else toTurn(); }
+function prev() { if (idx > 0) { idx--; renderCard(); } }
+$("report").onclick = e => { const r = $("report").getBoundingClientRect(); (e.clientX - r.left < r.width / 3) ? prev() : next(); };
+document.addEventListener("keydown", e => {
+  if ($("report").hidden) return;
+  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); next(); }
+  if (e.key === "ArrowLeft") prev();
+});
+
+/* ---------- handing the judgement back ---------- */
+$("turnText").textContent = COPY.turnText;
+$("turnLabel").textContent = COPY.turnLabel;
+$("doneBtn").textContent = COPY.done;
+$("againBtn").textContent = COPY.again;
+function toTurn() { show("turn"); $("me").value = ""; $("me").focus(); }
+$("turnForm").onsubmit = e => {
+  e.preventDefault();
+  const line = $("me").value.trim(); if (!line) { $("me").focus(); return; }
+  $("mine").textContent = `${COPY.turnLabel} ${line}`;
+  const rc = $("recount"); rc.classList.remove("in"); rc.textContent = COPY.recount(analyze(line));
+  show("end");
+  setTimeout(() => rc.classList.add("in"), reduce ? 0 : 1600);   /* the machine reads you again */
+};
+$("againBtn").onclick = () => { COPY.questions.forEach((_, i) => $("q" + i).value = ""); show("intro"); refit(); };
+
+refit();
+if (document.fonts) document.fonts.ready.then(refit);
+addEventListener("resize", refit);
+}
+</script>
+</body>
+</html>
