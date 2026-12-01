@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clingy Dog · Synthetic Relationships</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #000; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  main { max-width: 680px; margin: 0 auto; padding: 72px 20px 120px; }
+  a { color: inherit; }
+  .small { font-size: 12px; color: #777; }
+  h1 { font-size: 44px; font-weight: 400; letter-spacing: -.03em; line-height: 1; margin: 10px 0 20px; }
+  h2 { font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; margin: 72px 0 16px; }
+  h3 { font-size: 15px; font-weight: 500; margin: 28px 0 4px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { padding: 8px 0; border-top: 1px solid #e6e6e6; display: grid; grid-template-columns: 150px 1fr; gap: 12px; }
+  li:last-child { border-bottom: 1px solid #e6e6e6; }
+  li span { color: #777; }
+  img, video, svg { display: block; width: 100%; height: auto; }
+  figure { margin: 20px 0; }
+  figcaption { font-size: 12px; color: #777; margin-top: 6px; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .three figure { margin: 0; }
+  code { font-family: Menlo, monospace; font-size: 13px; }
+  pre { background: #f5f5f5; padding: 14px 16px; overflow: auto; font-size: 12px; line-height: 1.5; margin: 12px 0 0; }
+  details summary { cursor: pointer; }
+  svg text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  @media (max-width: 600px) {
+    .three { grid-template-columns: 1fr; }
+    li { grid-template-columns: 1fr; gap: 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<div class="small">CT3 · Week 10 · Synthetic Relationships</div>
+<h1>Clingy Dog</h1>
+<p>Two creatures that talk over WiFi. My Clingy Dog only feels touch. My partner's Alert Meerkat only feels distance. Tap the dog and the meerkat beeps the same rhythm. Move closer to the meerkat and the dog wags its tail.</p>
+<p class="small">Jia Yang (Dog) with my partner (Meerkat) · ESP32, Adafruit IO</p>
+
+<h2>System</h2>
+<figure><img src="media/system.png" alt="Communication diagram: Clingy Dog (piezo disc, event-based, LED) and Alert Meerkat (ultrasonic, continuous, LCD) on two desks in the same room, connected through Adafruit IO over WiFi. The dog's tap rhythm plays back on the meerkat's piezo buzzer; the meerkat's distance moves the dog's micro servo."></figure>
+
+<h2>The brief</h2>
+<ul>
+  <li><span>Environment</span>Same room, two desks. Since everything goes through Adafruit IO, they could be anywhere.</li>
+  <li><span>Worldviews</span>Unrelated. Touch vs. distance.</li>
+  <li><span>Mobile?</span>Stationary. Only the tail moves, because of the other creature.</li>
+  <li><span>Processing</span>Dog: event-based, records the gaps between taps. Meerkat: continuous, keeps measuring hand distance.</li>
+  <li><span>Encoding</span>Dog: tap times in ms, <code>0,300,600,1200</code>. Meerkat: one number in cm, 30 = nobody.</li>
+  <li><span>Transmission</span>Dog sends when the taps stop. Meerkat sends when the distance changes. About 2–3 s delay (30 messages/min limit).</li>
+  <li><span>Send + receive</span>At the same time. No turns.</li>
+  <li><span>Perceptible?</span>Partly. You see the LED, the LCD and the tail and hear the beeps; the messages themselves are just numbers.</li>
+</ul>
+
+<h2>Process</h2>
+
+<h3>1 · Getting online</h3>
+<p>Arduino wouldn't compile (<code>bad CPU type</code>) until I installed Rosetta. Then WiFi, then a dashboard button that turned the board's LED on. The free plan only allows 30 messages a minute, so the creatures have to talk in short messages.</p>
+<figure><img src="media/whiteboard.jpg" alt="Whiteboard sketch of two boards connected through io.adafruit.com"><figcaption>The setup from class: A and B both talk to Adafruit IO.</figcaption></figure>
+
+<h3>2 · Pressure sensor + tail</h3>
+<p>The first dog used a pressure sensor. It always read 0. Testing one part at a time showed its legs weren't touching. The servo didn't move because my ground was on the wrong power rail.</p>
+<figure><img src="media/dog-breadboard.jpg" alt="ESP32 on a breadboard with a blue micro servo"><figcaption>Dog v1.</figcaption></figure>
+
+<h3>3 · Piezo + rhythm</h3>
+<p>My teacher suggested a piezo disc. A tap feels more like petting. Instead of sending every tap, the dog records the rhythm and sends it as one message, which the meerkat plays back as beeps.</p>
+
+<h3>4 · Tuning</h3>
+<p>Light taps were missed (threshold 300 → 120). One tap counted as several, always 125 ms apart: the library paused 100 ms every loop (<code>io.run()</code> → <code>io.run(10)</code>). It now sends after 1.5 s of quiet instead of always waiting 5 s.</p>
+
+<h3>5 · Two accounts</h3>
+<p>Dog → meerkat worked right away. Meerkat → dog didn't. Her username was RichIsland with a capital I. I had typed a lowercase L.</p>
+
+<h2>Tests</h2>
+<div class="three">
+  <figure><video src="media/test1.mp4" controls playsinline preload="metadata"></video><figcaption>Tapping the dog</figcaption></figure>
+  <figure><video src="media/test2.mp4" controls playsinline preload="metadata"></video><figcaption>Hand near the meerkat</figcaption></figure>
+  <figure><video src="media/test3.mp4" controls playsinline preload="metadata"></video><figcaption>Tapping the dog, again</figcaption></figure>
+</div>
+
+<h2>What I learned</h2>
+<p>Test one thing at a time. Guessing never worked.</p>
+<p>The limits made the design. The delay ended up being part of the dog: its love always arrives a little late.</p>
+<p>The creatures never feel what the other feels, only the translation that gets through.</p>
+
+<h2>Code</h2>
+<details>
+  <summary>dog.ino</summary>
+<pre><code>/*
+  Synthetic Relationships — Clingy Dog
+
+  Senses:    taps on a piezo disc
+  Locally:   the LED blinks once per tap
+  Sends:     records the tap rhythm (until 1.5 s of silence, max 5 s)
+             and sends it as ONE message to the feed &quot;dog-rhythm&quot;
+             format: &quot;0,300,600,1200&quot; = ms after the first tap
+  Responds:  listens to the Meerkat&#x27;s distance (RichIsland / meerkat)
+             30 or more = nothing near -&gt; tail stays still
+             closer -&gt; tail wags faster and wider
+
+  Wiring:    piezo  red -&gt; A2 (GPIO34), black -&gt; GND, 1 MOhm between A2 and GND
+             servo  brown -&gt; GND, red -&gt; USB (5V), orange -&gt; 33
+             LED    onboard, pin 13
+*/
+
+#include &quot;AdafruitIO_WiFi.h&quot;
+#include &lt;ESP32Servo.h&gt;
+
+// ===== your own WiFi + Adafruit IO account =====
+#define WIFI_SSID   &quot;YOUR_WIFI_NAME&quot;
+#define WIFI_PASS   &quot;YOUR_WIFI_PASSWORD&quot;
+#define IO_USERNAME &quot;camellia1105&quot;
+#define IO_KEY      &quot;YOUR_AIO_KEY&quot;
+// ===============================================
+
+const int PIEZO_PIN = 34;   // A2 (works while WiFi is on)
+const int SERVO_PIN = 33;
+const int LED_PIN   = 13;
+
+// ---- numbers I tuned while testing ----
+const int TAP_THRESHOLD = 120;              // a peak above this counts as a tap
+const unsigned long TAP_GAP      = 200;     // ignore new taps for 200 ms (the disc keeps ringing)
+const unsigned long RECORD_TIME  = 5000;    // record for 5 s at most
+const unsigned long SILENCE_SEND = 1500;    // send after 1.5 s without a tap
+const unsigned long MIN_SEND_GAP = 5000;    // at least 5 s between messages (free plan: 30/min)
+const int MAX_TAPS = 30;
+
+AdafruitIO_WiFi io(IO_USERNAME, IO_KEY, WIFI_SSID, WIFI_PASS);
+AdafruitIO_Feed *rhythmFeed   = io.feed(&quot;dog-rhythm&quot;);              // Dog -&gt; Meerkat
+AdafruitIO_Feed *distanceFeed = io.feed(&quot;meerkat&quot;, &quot;RichIsland&quot;);   // Meerkat -&gt; Dog (partner&#x27;s account)
+
+Servo tail;
+
+// recording the rhythm
+bool recording = false;
+unsigned long recordStart = 0;
+unsigned long lastTapTime = 0;
+unsigned long lastSendTime = 0;
+unsigned long tapTimes[MAX_TAPS];
+int tapCount = 0;
+
+unsigned long ledOffAt = 0;
+int meerkatCm = -1;   // last distance from the Meerkat (-1 = nothing yet)
+
+// ---------- receive: the Meerkat&#x27;s distance ----------
+void handleDistance(AdafruitIO_Data *data) {
+  meerkatCm = data-&gt;toInt();
+  Serial.print(&quot;&lt;- meerkat distance: &quot;);
+  Serial.println(meerkatCm);
+}
+
+// ---------- sense: read the piezo for 15 ms, keep the peak ----------
+int readPiezoPeak() {
+  int peak = 0;
+  unsigned long start = millis();
+  while (millis() - start &lt; 15) {
+    int v = analogRead(PIEZO_PIN);
+    if (v &gt; peak) peak = v;
+  }
+  return peak;
+}
+
+// ---------- send: pack the rhythm into one message ----------
+void sendRhythm() {
+  String msg = &quot;&quot;;
+  for (int i = 0; i &lt; tapCount; i++) {
+    if (i &gt; 0) msg += &quot;,&quot;;
+    msg += String(tapTimes[i]);
+  }
+  rhythmFeed-&gt;save(msg);
+  lastSendTime = millis();
+  Serial.print(&quot;-&gt; rhythm (&quot;);
+  Serial.print(tapCount);
+  Serial.print(&quot; taps): &quot;);
+  Serial.println(msg);
+}
+
+// ---------- respond: wag the tail based on the Meerkat&#x27;s distance ----------
+void updateTail() {
+  // the Meerkat sends 30 when nothing is near
+  if (meerkatCm &lt; 0 || meerkatCm &gt;= 30) {
+    tail.write(90);               // stay still
+    return;
+  }
+  int cm = constrain(meerkatCm, 3, 29);
+  // closer = shorter period (faster) and bigger swing
+  float period    = map(cm, 3, 29, 150, 1200);    // ms per wag
+  float amplitude = map(cm, 3, 29, 45, 15);       // degrees
+  float angle = 90 + amplitude * sin(2 * PI * millis() / period);
+  tail.write((int)angle);
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(500);
+  pinMode(LED_PIN, OUTPUT);
+  tail.attach(SERVO_PIN, 500, 2400);
+  tail.write(90);
+
+  Serial.print(&quot;Clingy Dog connecting to Adafruit IO&quot;);
+  distanceFeed-&gt;onMessage(handleDistance);
+  io.connect();
+  while (io.status() &lt; AIO_CONNECTED) {
+    Serial.print(&quot;.&quot;);
+    digitalWrite(LED_PIN, !digitalRead(LED_PIN));  // blink while connecting
+    delay(500);
+  }
+  digitalWrite(LED_PIN, LOW);
+  Serial.println();
+  Serial.println(io.statusText());
+  distanceFeed-&gt;get();   // ask for the Meerkat&#x27;s latest distance
+}
+
+void loop() {
+  io.run(10);   // only wait 10 ms for messages (the default 100 ms made the Dog miss taps)
+  unsigned long now = millis();
+
+  // 1. sense taps
+  int peak = readPiezoPeak();
+  if (peak &gt; TAP_THRESHOLD &amp;&amp; now - lastTapTime &gt; TAP_GAP) {
+    lastTapTime = now;
+
+    digitalWrite(LED_PIN, HIGH);   // local reaction: blink
+    ledOffAt = now + 80;
+
+    // the first tap starts a recording
+    if (!recording &amp;&amp; now - lastSendTime &gt; MIN_SEND_GAP) {
+      recording = true;
+      recordStart = now;
+      tapCount = 0;
+      Serial.println(&quot;[recording...]&quot;);
+    }
+    if (recording &amp;&amp; tapCount &lt; MAX_TAPS) {
+      tapTimes[tapCount++] = now - recordStart;
+    }
+    Serial.print(&quot;tap! peak=&quot;);
+    Serial.println(peak);
+  }
+
+  // 2. send when the taps stop (or after 5 s)
+  if (recording &amp;&amp; (now - recordStart &gt; RECORD_TIME || now - lastTapTime &gt; SILENCE_SEND)) {
+    recording = false;
+    if (tapCount &gt; 0) sendRhythm();
+  }
+
+  if (ledOffAt &amp;&amp; now &gt; ledOffAt) {
+    digitalWrite(LED_PIN, LOW);
+    ledOffAt = 0;
+  }
+
+  // 3. respond to the Meerkat
+  updateTail();
+}
+</code></pre>
+</details>
+<p class="small" style="margin-top:12px">Piezo: A2 + GND, 1 MΩ across · Servo: 33, 5V, GND · LED: 13 · <a href="media/dog.ino" download>download</a></p>
+
+</main>
+</body>
+</html>
