@@ -112,6 +112,29 @@
   #sheet .panel .btn{margin-top:8px}
   #toast{position:absolute; left:20px; right:20px; bottom:96px; background:var(--ink); color:var(--white); border-radius:6px; padding:12px 14px; font-size:14px; opacity:0; transform:translateY(8px); transition:.25s; pointer-events:none; z-index:40}
   #toast.show{opacity:1; transform:none}
+
+  /* onboarding */
+  .intro{display:flex; flex-direction:column; min-height:100%}
+  .intro .art{margin:28px 0 22px}
+  .intro h1{font-weight:600; font-size:34px; line-height:38px; letter-spacing:-1.3px; margin:0 0 12px}
+  .dots{display:flex; gap:6px; margin:18px 0 14px} .dots i{width:6px; height:6px; border-radius:50%; background:var(--line)} .dots i.on{background:var(--ink)}
+  .skip{color:var(--muted); font-size:14px; align-self:flex-end}
+  .mini{border-top:1px solid var(--line)} .mini > div{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); font-size:14px}
+  .bigclock{display:flex; align-items:baseline; justify-content:space-between; border-top:1px solid var(--line); padding:14px 0 6px}
+  .bigclock .t{font-family:var(--mono); font-size:30px; letter-spacing:-.8px}
+  /* explainers + choices */
+  .why{font-size:13px; line-height:18px; color:var(--muted); margin-top:6px}
+  .ctx{border-left:2px solid var(--home); padding:4px 0 4px 14px; margin:14px 0 6px}
+  .ctx.awake{border-left-color:var(--here)}
+  .opt{display:flex; gap:12px; align-items:flex-start; width:100%; padding:12px 0; border-bottom:1px solid var(--line)}
+  .opt:last-child{border-bottom:0}
+  .radio{width:18px; height:18px; border-radius:50%; border:1.5px solid var(--ink); flex:none; margin-top:2px; display:flex; align-items:center; justify-content:center}
+  .opt.on .radio::after{content:""; width:9px; height:9px; border-radius:50%; background:var(--ink)}
+  .tag{font-family:var(--mono); font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--here); margin-left:6px}
+  textarea.free{width:100%; border:1px solid var(--line); border-radius:4px; padding:12px; min-height:96px; resize:none; outline:none}
+  .youare{display:flex; align-items:center; gap:10px; width:100%; padding:12px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin-top:16px}
+  .tappable{width:100%}
+  .sheetname{font-weight:600; font-size:28px; letter-spacing:-1px; line-height:32px}
 </style>
 </head>
 <body>
@@ -128,12 +151,12 @@
 // ==========================================================
 const HERE_TZ = "America/Los_Angeles", HOME_TZ = "Asia/Shanghai";
 const store = {
-  get(k, d){ try{ const v = localStorage.getItem("tc." + k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem("tc." + k, JSON.stringify(v)); }catch(e){} }
+  get(k, d){ try{ const v = localStorage.getItem("tc2." + k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("tc2." + k, JSON.stringify(v)); }catch(e){} },
+  clear(){ try{ Object.keys(localStorage).filter(k => k.startsWith("tc2.")).forEach(k => localStorage.removeItem(k)); }catch(e){} }
 };
 let offsetMs = store.get("offset", 0);
 const now = () => new Date(Date.now() + offsetMs);
-
 function clock(tz, d = now()){
   const p = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", weekday: "short", hour: "2-digit", minute: "2-digit" }).formatToParts(d);
   const g = t => p.find(x => x.type === t).value; const h = +g("hour") % 24, m = +g("minute");
@@ -141,26 +164,29 @@ function clock(tz, d = now()){
 }
 const here = () => clock(HERE_TZ), home = () => clock(HOME_TZ);
 const DAY = { Mon:"Monday", Tue:"Tuesday", Wed:"Wednesday", Thu:"Thursday", Fri:"Friday", Sat:"Saturday", Sun:"Sunday" };
-const gap = () => ((home().hf - here().hf) % 24 + 24) % 24;            // 16 in winter, 15 in summer
+const gap = () => Math.round(((home().hf - here().hf) % 24 + 24) % 24);
 const toHome = hf => ((hf + gap()) % 24 + 24) % 24, toHere = hf => ((hf - gap()) % 24 + 24) % 24;
 function fmt(hf, short){ hf = ((hf % 24) + 24) % 24; let h = Math.floor(hf + 1e-6), m = Math.round((hf - h) * 60); if (m === 60){ h = (h + 1) % 24; m = 0; }
   const ap = h < 12 ? "AM" : "PM", h12 = h % 12 || 12; return short && m === 0 ? `${h12} ${ap}` : `${h12}:${String(m).padStart(2, "0")} ${ap}`; }
 function range(a, b){ const A = fmt(a), B = fmt(b); return A.slice(-2) === B.slice(-2) ? `${A.slice(0, -3)}–${B}` : `${A}–${B}`; }
+const tick = h => fmt(h, true).replace(":00", "").replace(" AM", "a").replace(" PM", "p");
 
 // ---------- people & their days (hours on their own clock) ----------
-const ME = { name: "Jia", day: [[0,"asleep","Asleep"],[7.5,"free","Having breakfast"],[9,"busy","In class"],[12,"free","Lunch"],[13,"busy","In the studio"],[18,"free","Having dinner"],[20,"free","Free"],[23.5,"asleep","Asleep"]] };
+const ME = { day: [[0,"asleep","Asleep"],[7.5,"free","Having breakfast"],[9,"busy","In class"],[12,"free","Lunch"],[13,"busy","In the studio"],[18,"free","Having dinner"],[20,"free","Free"],[23.5,"asleep","Asleep"]], sleep:[23.5, 7.5] };
 const PEOPLE = [
-  { id:"mom", name:"Mom", ini:"M", day:[[0,"asleep","Asleep"],[6.5,"free","Morning walk"],[8,"busy","At the market"],[10,"free","At home"],[11.5,"free","Lunch"],[13,"asleep","Napping"],[14,"free","Tea with friends"],[17,"busy","Cooking dinner"],[19,"free","Watching TV"],[22.5,"asleep","Asleep"]] },
-  { id:"dad", name:"Dad", ini:"D", day:[[0,"asleep","Asleep"],[7,"free","Breakfast"],[8.5,"busy","At work"],[12,"free","Lunch break"],[13,"busy","At work"],[18,"free","Home"],[23,"asleep","Asleep"]] },
-  { id:"xiaoyu", name:"Xiaoyu", ini:"X", day:[[0,"free","Still up"],[1.5,"asleep","Asleep"],[8.5,"busy","Commuting"],[9,"busy","At work"],[12,"free","Lunch break"],[13.5,"busy","At work"],[19,"free","Out with friends"]] },
-  { id:"momo", name:"Momo", ini:"M", day:[[0,"asleep","Asleep"],[8,"busy","Commuting"],[9,"busy","In meetings"],[12.5,"free","Lunch"],[13.5,"busy","In meetings"],[18.5,"free","At the gym"],[20,"free","Home"],[23.5,"asleep","Asleep"]] },
-  { id:"grandma", name:"Grandma", ini:"G", day:[[0,"asleep","Asleep"],[6,"free","Tai chi in the park"],[11,"free","Lunch"],[12.5,"asleep","Napping"],[15,"free","Playing mahjong"],[21,"asleep","Asleep"]] }
+  { id:"mom", name:"Mom", ini:"M", she:"she", her:"her", sleep:[22.5, 6.5], day:[[0,"asleep","Asleep"],[6.5,"free","Morning walk"],[8,"busy","At the market"],[10,"free","At home"],[11.5,"free","Having lunch"],[13,"asleep","Napping"],[14,"free","Tea with friends"],[17,"busy","Cooking dinner"],[19,"free","Watching TV"],[22.5,"asleep","Asleep"]] },
+  { id:"dad", name:"Dad", ini:"D", she:"he", her:"his", sleep:[23, 7], day:[[0,"asleep","Asleep"],[7,"free","Breakfast"],[8.5,"busy","At work"],[12,"free","Lunch break"],[13,"busy","At work"],[18,"free","Home"],[23,"asleep","Asleep"]] },
+  { id:"grandma", name:"Grandma", ini:"G", she:"she", her:"her", sleep:[21, 6], day:[[0,"asleep","Asleep"],[6,"free","Tai chi in the park"],[11,"free","Having lunch"],[12.5,"asleep","Napping"],[15,"free","Playing mahjong"],[21,"asleep","Asleep"]] },
+  { id:"xiaoyu", name:"Xiaoyu", ini:"X", note:"friend", she:"she", her:"her", sleep:[1.5, 8.5], day:[[0,"free","Still up"],[1.5,"asleep","Asleep"],[8.5,"busy","Commuting"],[9,"busy","At work"],[12,"free","Lunch break"],[13.5,"busy","At work"],[19,"free","Out with friends"]] },
+  { id:"momo", name:"Momo", ini:"M", note:"friend", she:"she", her:"her", sleep:[23.5, 8], day:[[0,"asleep","Asleep"],[8,"busy","Commuting"],[9,"busy","In meetings"],[12.5,"free","Having lunch"],[13.5,"busy","In meetings"],[18.5,"free","At the gym"],[20,"free","Home"],[23.5,"asleep","Asleep"]] }
 ];
 const P = id => PEOPLE.find(p => p.id === id);
 function at(day, hf){ let cur = day[0]; for (const e of day) if (e[0] <= hf) cur = e; return { state: cur[1], label: cur[2] }; }
 const meNow = () => at(ME.day, here().hf), personNow = p => at(p.day, home().hf);
+function nextWake(p){ const h = home().hf; for (let k = 1; k <= 96; k++){ const t = (h + k / 4) % 24; if (at(p.day, t).state !== "asleep") return Math.round(t * 4) / 4; } return 7; }
+const cap = s => s[0].toUpperCase() + s.slice(1);
 
-// next windows where I'm free and everyone in the group is free (30-min steps, next 24 h)
+// windows where I'm free and everyone in the group is free (30-min steps, next 24 h, in MY hours; >=24 means tomorrow)
 function windows(ids, minLen = 1){
   const start = Math.ceil(here().hf * 2) / 2, out = []; let open = null;
   for (let k = 0; k <= 48; k++){
@@ -170,295 +196,340 @@ function windows(ids, minLen = 1){
   }
   return out.map(w => ({ ...w, day: w.from >= 24 ? "tomorrow" : (w.from % 24 >= 17 ? "tonight" : "today") }));
 }
+// hours (my clock) when both of us are simply awake, used by the chart
+function awakeBands(id = "mom"){ const out = []; let open = null;
+  for (let i = 0; i <= 48; i++){ const t = i / 2, ok = i < 48 && at(ME.day, t).state !== "asleep" && at(P(id).day, toHome(t)).state !== "asleep";
+    if (ok && open == null) open = t; if (!ok && open != null){ out.push([open, t]); open = null; } } return out; }
 
 // ---------- state ----------
 const S = {
-  get replies(){ return store.get("replies", null); }, set replies(v){ store.set("replies", v); },
+  get sent(){ return store.get("sent", []); }, set sent(v){ store.set("sent", v); },
   get group(){ return store.get("group", []); }, set group(v){ store.set("group", v); },
   get call(){ return store.get("call", null); }, set call(v){ store.set("call", v); },
   get share(){ return store.get("share", { mom: 0, dad: 0, gang: 1, others: 2 }); }, set share(v){ store.set("share", v); },
-  get started(){ return store.get("started", false); }, set started(v){ store.set("started", v); }
+  get onboarded(){ return store.get("onboarded", false); }, set onboarded(v){ store.set("onboarded", v); }
 };
 const LEVELS = ["What I'm doing", "Free or busy", "Nothing"];
+const sentTo = id => S.sent.filter(m => m.to === id);
+const arrived = m => !m.held || Date.now() + offsetMs >= m.deliverAt;
 
 // ---------- icons ----------
 const I = {
   moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   house:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  overlap:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',
+  phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
   right:'<path d="m9 18 6-6-6-6"/>', left:'<path d="m15 18-6-6 6-6"/>',
   sliders:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   check:'<path d="M20 6 9 17l-5-5"/>', sparkle:'<path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/>',
   arrow:'<path d="M5 12h14M12 5l7 7-7 7"/>', video:'<path d="m16 13 5.2 3.1a.5.5 0 0 0 .8-.4V8.3a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
   eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
-  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>'
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>', send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>'
 };
 const ic = (n, cls = "") => `<svg class="ico ${cls}" viewBox="0 0 24 24">${I[n]}</svg>`;
-const dual = (h, o, tap = true) => `<${tap ? 'button data-act="travel"' : "div"} class="dual"><span class="h"><i></i>${h}</span><span class="o"><i></i>${o}</span></${tap ? "button" : "div"}>`;
-const nowDual = () => dual(`${here().wd.toUpperCase()} ${fmt(here().hf)}`, `${home().wd.toUpperCase()} ${fmt(home().hf)} AT HOME`);
+const dual = (h, o, tap = true) => `<${tap ? 'button data-act="travel" title="Try another time"' : "div"} class="dual"><span class="h"><i></i>${h}</span><span class="o"><i></i>${o}</span></${tap ? "button" : "div"}>`;
+const nowDual = () => dual(`YOU ${fmt(here().hf)}`, `HOME ${fmt(home().hf)}`);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 
-// ---------- the day strip: both clocks on one axis (your hours) ----------
-function strip(big){
-  const W = 350, L = 46, bw = W - L, hw = bw / 24, H = big ? 22 : 14, G = big ? 12 : 10, top = 22;
+// ---------- chart: the same 24 hours, labelled by each clock ----------
+function chart(id = "mom"){
+  const W = 350, H = 18, y1 = 22, y2 = 96, hw = W / 24;
   const segs = (fn, y, color) => { let s = "", open = null;
-    for (let i = 0; i <= 48; i++){ const t = i / 2, awake = i < 48 && fn(t); if (awake && open == null) open = t; if (!awake && open != null){ s += `<rect x="${L + open * hw}" y="${y}" width="${(t - open) * hw}" height="${H}" rx="${H / 2}" fill="${color}"/>`; open = null; } } return s; };
-  const meAwake = t => at(ME.day, t).state !== "asleep", homeAwake = t => at(P("mom").day, toHome(t)).state !== "asleep";
-  let band = "", open = null;
-  for (let i = 0; i <= 48; i++){ const t = i / 2, both = i < 48 && meAwake(t) && homeAwake(t); if (both && open == null) open = t; if (!both && open != null){ band += `<rect x="${L + open * hw}" y="${top - 5}" width="${(t - open) * hw}" height="${2 * H + G + 10}" rx="8" fill="none" stroke="#141414" stroke-width="1.2" stroke-dasharray="3 3"/>`; open = null; } }
-  const n = here().hf, nx = L + n * hw, y2 = top + H + G, base = y2 + H + 18;
-  const ticks = [[0,"12a"],[6,"6a"],[12,"12p"],[18,"6p"]].map(([h, s]) => `<text x="${L + h * hw}" y="${base}" fill="#2b4ac0">${s}</text>`).join("");
-  const hticks = big ? [0, 6, 12, 18].map(h => `<text x="${L + h * hw}" y="${base + 15}" fill="#e8418f">${fmt(toHome(h), true).replace(":00","").replace(" AM","a").replace(" PM","p")}</text>`).join("") : "";
-  const total = base + (big ? 22 : 8);
-  return `<svg class="strip" viewBox="0 0 ${W} ${total}" font-family="Geist Mono, monospace" font-size="11">
-    <text x="0" y="${top + H / 2 + 4}" fill="#2b4ac0" letter-spacing=".06em">HERE</text>
-    <text x="0" y="${y2 + H / 2 + 4}" fill="#e8418f" letter-spacing=".06em">HOME</text>
-    <rect x="${L}" y="${top}" width="${bw}" height="${H}" rx="${H / 2}" fill="#efece6"/>
-    <rect x="${L}" y="${y2}" width="${bw}" height="${H}" rx="${H / 2}" fill="#efece6"/>
-    ${segs(meAwake, top, "#2b4ac0")}${segs(homeAwake, y2, "#e8418f")}${band}
-    <rect x="${nx - 1}" y="${top - 9}" width="2" height="${2 * H + G + 18}" rx="1" fill="#141414"/>
-    <text x="${nx}" y="${top - 13}" text-anchor="middle" fill="#141414" letter-spacing=".06em">NOW</text>
-    ${ticks}${hticks}</svg>`;
+    for (let i = 0; i <= 48; i++){ const t = i / 2, on = i < 48 && fn(t); if (on && open == null) open = t; if (!on && open != null){ s += `<rect x="${open * hw}" y="${y}" width="${(t - open) * hw}" height="${H}" rx="${H / 2}" fill="${color}"/>`; open = null; } } return s; };
+  const meAwake = t => at(ME.day, t).state !== "asleep", themAwake = t => at(P(id).day, toHome(t)).state !== "asleep";
+  const bands = awakeBands(id).map(([a, b]) => `<rect x="${a * hw}" y="${y1 - 6}" width="${(b - a) * hw}" height="${y2 + H - y1 + 12}" rx="8" fill="rgba(20,20,20,.035)" stroke="#141414" stroke-width="1.2" stroke-dasharray="3 3"/>`).join("");
+  const n = here().hf * hw;
+  const t1 = [0, 6, 12, 18].map(h => `<text x="${h * hw + 2}" y="${y1 + H + 16}" fill="#2b4ac0">${tick(h)}</text>`).join("");
+  const t2 = [0, 6, 12, 18].map(h => `<text x="${h * hw + 2}" y="${y2 + H + 16}" fill="#e8418f">${tick(toHome(h))}</text>`).join("");
+  return `<svg class="strip" viewBox="0 -8 ${W} ${y2 + H + 30}" font-family="Geist Mono, monospace" font-size="11">
+    ${bands}
+    <text x="0" y="${y1 - 10}" fill="#2b4ac0" letter-spacing=".06em">YOU · LOS ANGELES</text>
+    <text x="0" y="${y2 - 10}" fill="#e8418f" letter-spacing=".06em">${P(id).name.toUpperCase()} · CHENGDU</text>
+    <rect x="0" y="${y1}" width="${W}" height="${H}" rx="${H / 2}" fill="#efece6"/><rect x="0" y="${y2}" width="${W}" height="${H}" rx="${H / 2}" fill="#efece6"/>
+    ${segs(meAwake, y1, "#2b4ac0")}${segs(themAwake, y2, "#e8418f")}${t1}${t2}
+    <rect x="${n - 1}" y="${y1 - 4}" width="2" height="${y2 + H - y1 + 8}" rx="1" fill="#141414"/>
+    <rect x="${Math.min(W - 34, Math.max(0, n - 17))}" y="${y1 + H + 22}" width="34" height="16" rx="3" fill="#141414"/><text x="${Math.min(W - 17, Math.max(17, n))}" y="${y1 + H + 34}" text-anchor="middle" fill="#fff" letter-spacing=".06em">NOW</text>
+  </svg>`;
 }
 
 // ---------- views ----------
 const V = {};
-const tabsFor = { overnight: "overnight", group: "overnight", home: "home", overlap: "overlap" };
+const TAB = { night: "night", group: "night", home: "home", calls: "calls" };
 
-V.welcome = () => `
-  <div style="padding-top:36px">
-    <svg width="46" height="28" viewBox="0 0 46 28"><circle cx="14" cy="14" r="13" fill="none" stroke="#2b4ac0" stroke-width="2"/><circle cx="32" cy="14" r="13" fill="none" stroke="#e8418f" stroke-width="2"/></svg>
-    <h1 class="display">Two<br>Clocks</h1>
-    <p class="muted">For people whose home is ${gap() === 16 ? "sixteen" : "fifteen"} hours ahead.</p>
-    <div class="section first"><div class="label here">Here</div>
-      <div class="row" style="margin-top:6px"><div class="titleS grow">Los Angeles</div><div class="timeL here">${fmt(here().hf)}</div></div>
-      <p class="cap muted">${DAY[here().wd]}</p></div>
-    <div class="section"><div class="label home">Home</div>
-      <div class="row" style="margin-top:6px"><div class="titleS grow">Chengdu</div><div class="timeL home">${fmt(home().hf)}</div></div>
-      <p class="cap muted">${DAY[home().wd]} · ${gap()} hours ahead</p></div>
-    <div class="bottom"><p class="cap muted" style="text-align:center;margin-bottom:12px">We sort your chats by their clock, not yours.</p>
-      <button class="btn block" data-go="overnight" data-act="start">Start</button></div>
-  </div>`;
+// onboarding — three steps
+V.intro = (step = "1") => {
+  const s = +step || 1, h = here(), o = home();
+  const art = s === 1 ? `
+      <div class="bigclock"><div><div class="label here">You · Los Angeles</div><div class="cap muted">${DAY[h.wd]}</div></div><div class="t here">${fmt(h.hf)}</div></div>
+      <div class="bigclock"><div><div class="label home">Home · Chengdu</div><div class="cap muted">${DAY[o.wd]}</div></div><div class="t home">${fmt(o.hf)}</div></div>`
+    : s === 2 ? `
+      <div class="label" style="margin-bottom:8px">Your morning, sorted</div>
+      <div class="mini">
+        <div><div class="avatar sm">M</div><span class="grow">Mom asked 2 things</span><span class="chip free">Reply</span></div>
+        <div><div class="avatar sm">H</div><span class="grow">High school friends: 212 messages → 4 things to know</span></div>
+        <div><span class="home">${ic("moon","s")}</span><span class="grow muted">Your reply waits until she wakes up</span></div>
+      </div>`
+    : `<div class="label" style="margin-bottom:4px">The same day, two clocks</div>${chart("mom")}`;
+  const copy = [
+    ["Home is " + gap() + " hours ahead.", `Right now it's ${fmt(h.hf)} for you and ${fmt(o.hf)} in Chengdu. When you're awake, home is usually asleep. And the other way around.`],
+    ["Nothing gets lost overnight.", "Everything sent while you sleep becomes one short summary in the morning. Your replies wait until they wake up, so nobody's phone buzzes at 3 AM."],
+    ["Know when to call.", "See what everyone at home is doing right now, and the hours when you're both awake."]
+  ][s - 1];
+  return `<div class="intro">
+    ${s < 3 ? `<button class="skip" data-act="onboarded" data-go="night">Skip</button>` : `<span style="height:20px"></span>`}
+    ${s === 1 ? `<svg width="46" height="28" viewBox="0 0 46 28" style="margin-top:12px"><circle cx="14" cy="14" r="13" fill="none" stroke="#2b4ac0" stroke-width="2"/><circle cx="32" cy="14" r="13" fill="none" stroke="#e8418f" stroke-width="2"/></svg>
+      <div class="label" style="margin-top:14px">Two Clocks</div>` : ""}
+    <div class="art">${art}</div>
+    <h1>${copy[0]}</h1><p class="muted">${copy[1]}</p>
+    <div class="bottom" style="margin-top:auto">
+      <div class="dots">${[1,2,3].map(i => `<i class="${i === s ? "on" : ""}"></i>`).join("")}</div>
+      ${s < 3 ? `<button class="btn block" data-go="intro/${s + 1}">Next</button>` : `<button class="btn block" data-act="onboarded" data-go="night">Get started</button>`}
+    </div></div>`;
+};
 
-V.overnight = () => {
-  const r = S.replies, held = r && !delivered(r);
+V.night = () => {
+  const mom = sentTo("mom")[0], xy = sentTo("xiaoyu")[0], need = (mom ? 0 : 1) + (xy ? 0 : 1);
+  const status = m => `<p class="done cap" style="margin-top:8px">${ic("check","s")} Replied · ${arrived(m) ? "delivered" : `arrives at ${P(m.to).her} ${fmt(m.wakeHome)}, your ${fmt(toHere(m.wakeHome))}`}</p>`;
   return `
   ${nowDual()}
   <h1 class="title">While you slept</h1>
-  <p class="muted">It was afternoon and evening at home. 47 messages from 6 chats, sorted.</p>
-  <div class="section first"><div class="label">Needs you · ${r ? 1 : 2}</div></div>
+  <p class="muted">You slept ${fmt(ME.sleep[0], true)}–${fmt(ME.sleep[1], true)}. In Chengdu that was ${fmt(toHome(ME.sleep[0]), true)}–${fmt(toHome(ME.sleep[1]), true)}, so a lot happened. Here's the short version.</p>
+
+  <div class="section first"><div class="label">Needs a reply · ${need}</div></div>
   <div class="section" style="margin-top:0">
-    <div class="row"><div class="avatar">M</div><div class="stack"><div class="semi">Mom</div><div class="time muted">her ${fmt(toHome(23.5) + 0.17)}</div></div></div>
+    <div class="row"><div class="avatar">M</div><div class="stack grow"><div class="semi">Mom</div><div class="time muted">sent at her ${fmt(toHome(23.5) + 0.17)}</div></div></div>
     <div class="q">Do you have enough money? Tell me if not.</div>
     <div class="q">When are you coming home for New Year?</div>
-    ${r ? `<p class="done">${ic("check","s")} Replied · ${held ? `waiting for her ${fmt(7)} (your ${fmt(toHere(7))})` : "she's read it"}</p>`
-        : `<div class="row" style="margin-top:4px"><button class="btn small" data-go="reply">Reply to both</button><p class="cap muted grow">${momAsleep() ? `She's asleep. It'll be waiting at her ${fmt(7, true)}.` : "She's awake now."}</p></div>`}
+    ${mom ? status(mom) : `<button class="btn small" data-go="compose/mom/reply" style="margin-top:2px">Reply to both</button>`}
   </div>
   <div class="section">
-    <div class="row"><div class="avatar">X</div><div class="stack"><div class="semi">Xiaoyu in Chengdu Gang</div><div class="time muted">her ${fmt(21.08)} · @you</div></div></div>
+    <div class="row"><div class="avatar">X</div><div class="stack grow"><div class="semi">Xiaoyu <span class="muted" style="font-weight:400">in High school friends</span></div><div class="time muted">sent at her ${fmt(21.08)} · mentioned you</div></div></div>
     <p style="margin-top:8px">“are you in for hotpot when you're back??”</p>
+    ${xy ? status(xy) : `<button class="btn small ghost" data-go="compose/xiaoyu" style="margin-top:10px">Reply</button>`}
   </div>
-  <div class="section" style="margin-top:20px"><div class="label">You missed · 2</div></div>
-  <button class="section" style="margin-top:0;width:100%" data-go="group">
-    <div class="row"><div class="avatar">C</div><div class="stack grow"><div class="semi">Chengdu Gang</div><div class="time muted">212 messages</div></div><span class="chev">${ic("right")}</span></div>
-    <div class="row" style="align-items:flex-start;gap:8px;margin-top:10px"><span class="home" style="margin-top:2px">${ic("sparkle","s")}</span><p>Hotpot on Sat 6 PM · Momo got the job · 18 cat photos</p></div>
+
+  <div class="section" style="margin-top:20px"><div class="label">Catch up · 2 group chats</div></div>
+  <button class="section tappable" style="margin-top:0" data-go="group">
+    <div class="row"><div class="avatar">H</div><div class="stack grow"><div class="semi">High school friends</div><div class="time muted">212 messages</div></div><span class="chev">${ic("right")}</span></div>
+    <div class="row" style="align-items:flex-start;gap:8px;margin-top:10px"><span class="home" style="margin-top:2px">${ic("sparkle","s")}</span><p>Hotpot on Saturday · Momo got a new job · lots of cat photos</p></div>
   </button>
   <div class="section">
-    <div class="row"><div class="avatar">F</div><div class="stack grow"><div class="semi">Family</div><div class="cap muted">Grandma's 80th, Sunday lunch</div></div><span class="chev">${ic("right")}</span></div>
+    <div class="row"><div class="avatar">F</div><div class="stack grow"><div class="semi">Family group</div><div class="cap muted">Grandma's 80th birthday lunch is on Sunday. Everyone's going.</div></div></div>
   </div>
-  <div class="section row" style="display:flex"><span class="label grow">Just sharing · 4</span><span class="cap muted">an article, 3 photos</span><span class="chev">${ic("right","s")}</span></div>`;
+  <div class="section row" style="display:flex"><span class="label grow">Just sharing · 4</span><span class="cap muted">an article, 3 photos</span></div>`;
 };
 
 V.group = () => {
-  const sent = S.group;
+  const sent = S.group, asleep = ["xiaoyu","momo"].every(id => personNow(P(id)).state === "asleep");
   return `
-  <button class="back" data-go="overnight">${ic("left")} Overnight</button>
-  <div class="row" style="gap:6px"><span class="home">${ic("sparkle","s")}</span><span class="label home">212 messages, summarized</span></div>
-  <h1 class="title">Chengdu Gang</h1>
-  ${dual(`${fmt(toHere(13.17))} – ${fmt(toHere(23.03))}`, `${fmt(13.17)} – ${fmt(23.03)}`, false)}
+  <button class="back" data-go="night">${ic("left")} While you slept</button>
+  <div class="row" style="gap:6px"><span class="home">${ic("sparkle","s")}</span><span class="label home">Group chat · summarized for you</span></div>
+  <h1 class="title">High school friends</h1>
+  <p class="muted">212 messages came in while you slept. These are the 4 things worth knowing.</p>
   <div class="section first list" style="padding-top:4px">
-    ${[[14.25,"Hotpot is on, Saturday 6 PM","Xiaoyu booked a table near Chunxi Rd. They want to video call you in for a toast."],
-       [16.67,"Momo got the job","She starts at the design studio next Monday. Everyone sent congrats."],
-       [19.03,"“The duck” = Xiaoyu's new haircut","You'll need this for every joke from now on."],
-       [21.5,"18 cat photos","Saved to your album."]].map(([t, a, b]) => `<div><div class="time home">her ${fmt(t)}</div><p class="med" style="margin-top:3px">${a}</p><p class="cap muted">${b}</p></div>`).join("")}
+    ${[[14.25,"Hotpot is on, Saturday 6 PM","Xiaoyu booked a table. They want to video call you in for a toast."],
+       [16.67,"Momo got a new job","She starts at a design studio next Monday. Everyone sent congrats."],
+       [19.03,"“The duck” = Xiaoyu's new haircut","An inside joke you'll need from now on."],
+       [21.5,"18 cat photos","Saved to your album, no need to scroll."]].map(([t, a, b]) => `<div><div class="time home">their ${fmt(t)} · your ${fmt(toHere(t))}</div><p class="med" style="margin-top:3px">${a}</p><p class="cap muted">${b}</p></div>`).join("")}
   </div>
-  <div class="section">
-    <div class="input">Say something to the group…</div>
-    <div class="chips">${["I'm in for the toast", "Congrats Momo!"].map(c => sent.includes(c) ? `<span class="btn small ghost" style="color:var(--here)">${ic("check","s")} ${c}</span>` : `<button class="btn small ghost" data-act="quick" data-v="${esc(c)}">${c}</button>`).join("")}</div>
-    <p class="cap muted row" style="gap:6px;margin-top:10px">${ic("moon","s")} ${groupAsleep() ? "They're asleep. It'll be at the top of their morning." : "They're awake. It goes now."}</p>
+  <div class="section"><div class="label">Quick reply</div>
+    <div class="chips">${["I'm in for the toast!", "Congrats Momo!"].map(c => sent.includes(c) ? `<span class="btn small ghost" style="color:var(--here)">${ic("check","s")} ${c}</span>` : `<button class="btn small ghost" data-act="quick" data-v="${esc(c)}">${c}</button>`).join("")}</div>
+    <p class="why">${asleep ? `It's ${fmt(home().hf)} there and they're asleep, so your message shows up at the top of their morning.` : `They're awake now, so it goes right away.`}</p>
   </div>`;
 };
 
-V.reply = () => {
-  const asleep = momAsleep();
+// compose: message someone, with a choice of when it arrives
+V.compose = (id = "mom", mode) => {
+  const p = P(id) || P("mom"), s = personNow(p), asleep = s.state === "asleep", wake = nextWake(p), reply = mode === "reply";
+  const prefill = id === "xiaoyu" ? "Yes!! Count me in. I'll join on video for the toast." : "";
   return `
-  <div class="row" style="margin-bottom:14px"><button data-go="overnight" aria-label="Close">${ic("x")}</button><div class="grow semi" style="text-align:center">Reply to Mom</div><span style="width:20px"></span></div>
-  <div class="row"><div class="avatar">M</div><div class="stack"><div class="semi">Mom</div><div class="time muted">${personNow(P("mom")).label.toLowerCase()} · her ${fmt(home().hf)}</div></div></div>
-  <div class="q" style="margin-top:18px">Do you have enough money? Tell me if not.<div class="time home" style="margin-top:2px">her ${fmt(toHome(23.5) + 0.17)}</div></div>
-  <div class="right"><textarea class="answer" id="a1" rows="1" style="width:85%">Yes, all good! Paid rent yesterday.</textarea></div>
-  <div class="q" style="margin-top:18px">When are you coming home for New Year?<div class="time home" style="margin-top:2px">her ${fmt(toHome(23.5) + 0.18)}</div></div>
-  <div class="right"><textarea class="answer" id="a2" rows="1" style="width:85%">Feb 3. I land at 10:40 PM, your time.</textarea></div>
-  <div class="accent">
-    <p class="med here row" style="gap:8px">${ic("moon","s")} ${asleep ? "She's asleep. We'll hold it." : "She's awake. It goes now."}</p>
-    <p class="cap here" style="margin:4px 0 8px">${asleep ? "Delivered when she wakes, so her phone doesn't buzz at midnight." : "She'll see it right away."}</p>
-    ${asleep ? dual(`YOUR ${fmt(toHere(7))}`, `HER ${fmt(7)}`, false) : ""}
+  <div class="row" style="margin-bottom:6px"><button data-go="${reply || id === "xiaoyu" ? "night" : "home"}" aria-label="Close">${ic("x")}</button><div class="grow semi" style="text-align:center">${reply ? "Reply to " + p.name : "Message " + p.name}</div><span style="width:20px"></span></div>
+  <div class="ctx ${asleep ? "" : "awake"}">
+    <p class="med ${asleep ? "home" : "here"}">It's ${fmt(home().hf)} for ${p.name}. ${cap(p.she)}'s ${s.label.toLowerCase()}.</p>
+    <p class="why" style="margin-top:2px">${asleep ? `${cap(p.she)} usually wakes up around ${fmt(wake)}. That's ${fmt(toHere(wake))} for you.` : `Good moment. ${cap(p.she)}'ll see it right away.`}</p>
   </div>
-  <div class="bottom"><button class="btn block" data-act="send">Send both</button></div>`;
+  ${reply ? `
+    <div class="q" style="margin-top:18px">Do you have enough money? Tell me if not.</div>
+    <div class="right"><textarea class="answer" id="a1" rows="1" style="width:85%">Yes, all good! Paid rent yesterday.</textarea></div>
+    <div class="q" style="margin-top:14px">When are you coming home for New Year?</div>
+    <div class="right"><textarea class="answer" id="a2" rows="1" style="width:85%">Feb 3. I land at 10:40 PM, your time.</textarea></div>
+    <p class="why">Tap your answers to edit them.</p>`
+  : `<textarea class="free" id="msg" placeholder="Write something…" style="margin-top:16px">${prefill}</textarea>`}
+  <div class="section first"><div class="label">When should it arrive?</div>
+    ${asleep ? `
+    <button class="opt on" data-act="pick" data-v="wake"><span class="radio"></span><span class="grow"><span class="med">When ${p.she} wakes up</span><span class="tag">recommended</span><br><span class="time home">${p.her} ${fmt(wake)}</span> <span class="time muted">· your ${fmt(toHere(wake))}</span></span></button>
+    <button class="opt" data-act="pick" data-v="now"><span class="radio"></span><span class="grow"><span class="med">Right now</span><br><span class="cap muted">${cap(p.her)} phone may buzz at ${fmt(home().hf)}.</span></span></button>`
+    : `<button class="opt on" data-act="pick" data-v="now"><span class="radio"></span><span class="grow"><span class="med">Right now</span><br><span class="cap muted">${cap(p.she)}'s awake.</span></span></button>`}
+  </div>
+  <div class="bottom"><button class="btn block" data-act="send" data-id="${p.id}" data-mode="${reply ? "reply" : ""}">${ic("send","s")} Send</button></div>`;
 };
 
 V.home = () => {
-  const h = home().hf, mood = h < 6 ? "The middle of the night in Chengdu. Everyone's asleep." : h < 9 ? "Morning in Chengdu. People are waking up." : h < 11.5 ? "Late morning in Chengdu." : h < 13.5 ? "Lunchtime in Chengdu. Most people are up." : h < 17 ? "Afternoon in Chengdu." : h < 20 ? "Dinner time in Chengdu." : h < 23 ? "Evening in Chengdu." : "Late night in Chengdu.";
-  const w = windows(["xiaoyu", "momo"])[0], c = S.call;
+  const o = home(), h = o.hf;
+  const mood = h < 6 ? "Everyone's asleep." : h < 9 ? "People are waking up." : h < 11.5 ? "Busy morning." : h < 13.5 ? "Lunchtime. Most people are free." : h < 17 ? "Afternoon. People are at work." : h < 20 ? "Dinner time." : h < 23 ? "Evening. People are winding down." : "Late night. Most people are asleep.";
+  const c = S.call, w = windows(["mom"])[0];
   return `
-  <div class="row" style="align-items:flex-start"><div class="grow">${nowDual()}<h1 class="title">Home now</h1><p class="muted">${mood}</p></div>
-    <button class="iconbtn" data-go="share" aria-label="What they see">${ic("sliders")}</button></div>
-  <div class="section first">${strip(false)}</div>
-  ${c ? `<div class="accent"><p class="med here">Call ${c.day}, ${fmt(c.from % 24)}</p><p class="cap here">${c.names} · their ${fmt(toHome(c.from % 24))}</p></div>` : ""}
-  <div class="section list" style="padding-top:4px">
-    ${PEOPLE.map(p => { const s = personNow(p); return `<div class="row"><div class="avatar">${p.ini}</div><div class="stack grow"><div class="med">${p.name}</div><div class="cap muted">${s.label}</div></div><span class="chip ${s.state}">${s.state}</span></div>`; }).join("")}
+  <div class="row" style="align-items:flex-start"><div class="grow">${nowDual()}</div></div>
+  <h1 class="title">Home now</h1>
+  <p class="titleS home" style="margin-top:4px">It's ${fmt(h)} in Chengdu.</p>
+  <p class="muted" style="margin-top:4px">${mood} Tap anyone to see more.</p>
+  ${c ? `<div class="accent"><p class="med here">Call ${c.day}, ${fmt(c.from % 24)} your time</p><p class="cap here">${c.names} · ${fmt(toHome(c.from % 24))} their time</p></div>` : ""}
+  <div class="section first list" style="padding-top:4px">
+    ${PEOPLE.map(p => { const s = personNow(p); return `<button class="row tappable" data-act="person" data-id="${p.id}"><div class="avatar">${p.ini}</div><div class="stack grow"><div class="med">${p.name}${p.note ? ` <span class="muted" style="font-weight:400">· ${p.note}</span>` : ""}</div><div class="cap muted">${s.label}</div></div><span class="chip ${s.state}">${s.state}</span><span class="chev">${ic("right","s")}</span></button>`; }).join("")}
   </div>
-  ${w ? `<div class="accent pink" style="margin-top:12px"><div class="row" style="align-items:center"><p class="grow">Xiaoyu and Momo are both free ${range(toHome(w.from), toHome(w.to))}. That's ${fmt(w.from % 24)} ${w.day === "tomorrow" ? "tomorrow" : "yours"}.</p><button class="btn small" data-go="overlap">Find a time</button></div></div>` : ""}`;
+  <button class="youare" data-go="share"><div class="avatar sm">J</div><span class="grow"><span class="cap muted">What they see about you</span><br><span class="med">${seenBy("mom")}</span></span><span class="chev">${ic("right","s")}</span></button>
+  ${w ? `<p class="why" style="margin-top:14px">Next time you and Mom are both free: ${fmt(w.from % 24)} ${w.day === "tomorrow" ? "tomorrow" : w.day} (${fmt(toHome(w.from))} for her). <button class="home med" data-go="calls">See call times →</button></p>` : ""}`;
 };
 
-V.overlap = () => {
-  const groups = [[["xiaoyu","momo"], "Xiaoyu, Momo"], [["mom"], "Mom"], [["dad"], "Dad"]];
+V.calls = () => {
+  const groups = [[["mom"], "Mom"], [["xiaoyu","momo"], "Xiaoyu and Momo"], [["dad"], "Dad"], [["grandma"], "Grandma"]];
   const cards = groups.map(([ids, names]) => { const w = windows(ids)[0]; return w ? { ids, names, ...w } : null; }).filter(Boolean).sort((a, b) => a.from - b.from);
-  const total = (() => { let n = 0; for (let i = 0; i < 48; i++){ const t = i / 2; if (at(ME.day, t).state !== "asleep" && at(P("mom").day, toHome(t)).state !== "asleep") n += .5; } return n; })();
+  const bands = awakeBands("mom");
+  const bandText = bands.map(([a, b]) => range(a, b)).join(" and ");
   return `
-  <h1 class="title" style="margin-top:0">Overlap</h1>
-  <p class="muted">The hours when you're both awake. Today there are ${total}.</p>
-  <div class="section first">${strip(true)}
-    <div class="legend cap muted"><span><i class="sw" style="background:var(--sleep)"></i>asleep</span><span><i class="sw" style="border:1px dashed var(--ink)"></i>both awake</span></div></div>
+  ${nowDual()}
+  <h1 class="title">Call times</h1>
+  <p class="muted">Calling home only works when you're both awake. Here's when that happens, and who's free.</p>
+  <div class="section first">${chart("mom")}
+    <p class="why" style="margin-top:6px"><span style="display:inline-block;width:14px;height:10px;border:1px dashed var(--ink);border-radius:3px;vertical-align:-1px;margin-right:6px"></span>You and Mom are both awake ${bandText} your time.</p>
+  </div>
+  <div class="section" style="margin-top:20px"><div class="label">Next free times · your clock first</div></div>
   ${cards.map((c, i) => `
-    <div class="${i === 0 ? "best" : "section"}" ${i === 0 ? 'style="margin-top:18px"' : ""}>
-      <div class="row" style="align-items:baseline;gap:8px"><span class="timeL here">${range(c.from, c.to)}</span><span class="cap muted">${c.day}</span></div>
-      <div class="time home" style="margin-top:2px">${range(toHome(c.from), toHome(c.to))} theirs</div>
+    <div class="section" style="${i === 0 ? "margin-top:0;border-top:2px solid var(--ink)" : "margin-top:0"}">
+      <div class="row" style="align-items:baseline;gap:8px"><span class="timeL here" style="font-size:21px">${range(c.from, c.to)}</span><span class="cap muted">${c.day}</span></div>
+      <div class="time home" style="margin-top:2px">${range(toHome(c.from), toHome(c.to))} for them</div>
       <div class="row" style="margin-top:10px"><div class="avs">${c.ids.map(id => `<div class="avatar sm">${P(id).ini}</div>`).join("")}</div><span class="med grow" style="margin-left:10px">${c.names}</span>
-        <button class="btn small ${i === 0 ? "" : "ghost"}" data-act="plan" data-ids="${c.ids.join(",")}" data-names="${esc(c.names)}" data-from="${c.from}" data-to="${c.to}" data-day="${c.day}">${i === 0 ? "Plan a call" : "Plan"}</button></div>
+        <button class="btn small ${i === 0 ? "" : "ghost"}" data-act="plan" data-ids="${c.ids.join(",")}" data-names="${esc(c.names)}" data-from="${c.from}" data-to="${c.to}" data-day="${c.day}">Plan a call</button></div>
     </div>`).join("") || `<p class="section first muted">No shared free time in the next 24 hours.</p>`}`;
 };
 
 V.call = () => {
-  const c = S.call; if (!c) return V.overlap();
+  const c = S.call; if (!c) return V.calls();
   const ids = c.ids.split(",");
   return `
-  <button class="back" data-go="overlap">${ic("left")} Overlap</button>
-  <div class="row label" style="gap:6px">${ic("video","s")} Video call · 30 min</div>
-  <h1 class="title here">${c.day[0].toUpperCase() + c.day.slice(1)}, ${fmt(c.from % 24)}</h1>
-  <div class="time home">Their ${fmt(toHome(c.from % 24))}</div>
+  <button class="back" data-go="calls">${ic("left")} Call times</button>
+  <div class="row label" style="gap:6px">${ic("video","s")} Video call · 30 min · invite sent</div>
+  <h1 class="title here">${cap(c.day)}, ${fmt(c.from % 24)}</h1>
+  <p class="time home">${fmt(toHome(c.from % 24))} for ${c.names}</p>
   <div class="section first list" style="padding-top:4px">
     ${ids.map((id, i) => `<div class="row"><div class="avatar">${P(id).ini}</div><span class="med grow">${P(id).name}</span><span class="chip ${i === 0 ? "free" : "busy"}">${i === 0 ? "Going" : "Waiting"}</span></div>`).join("")}
     <div class="row"><div class="avatar">J</div><span class="med grow">You</span><span class="chip host">Host</span></div>
   </div>
-  <div class="accent"><p class="med here row" style="gap:8px">${ic("clock","s")} Everyone gets reminded</p><p class="cap here">Ten minutes before, on their own clock. Nobody does the math.</p></div>
-  <div class="bottom"><button class="btn ghost block" data-act="ics">Add to calendar</button><div style="height:8px"></div><button class="btn block" data-go="home">Done</button></div>`;
+  <div class="accent"><p class="med here row" style="gap:8px">${ic("clock","s")} Everyone gets reminded</p><p class="cap here">Ten minutes before, on their own clock. Nobody has to do time-zone math.</p></div>
+  <div class="bottom"><button class="btn ghost block" data-act="ics">Add to my calendar</button><div style="height:8px"></div><button class="btn block" data-go="home">Done</button></div>`;
 };
 
 V.share = () => {
-  const sh = S.share, rows = [["mom","M","Mom"],["dad","D","Dad"],["gang","C","Chengdu Gang"],["others","E","Everyone else"]];
+  const sh = S.share, rows = [["mom","M","Mom"],["dad","D","Dad"],["gang","H","High school friends"],["others","E","Everyone else"]];
   return `
   <button class="back" data-go="home">${ic("left")} Home now</button>
   <h1 class="title" style="margin-top:0">What they see</h1>
-  <p class="muted">Two Clocks guesses your day from your calendar and Sleep Focus. Never your location, never your messages.</p>
+  <p class="muted">So Mom doesn't have to ask “are you up?”, Two Clocks can show her what you're doing. It guesses from your calendar and sleep schedule. Never your location or messages.</p>
   <div class="section first list" style="padding-top:4px">
-    ${rows.map(([k, ini, n]) => `<button class="row" style="width:100%" data-act="level" data-k="${k}"><div class="avatar">${ini}</div><span class="med grow">${n}</span><span class="cap muted">${LEVELS[sh[k]]}</span><span class="chev">${ic("right","s")}</span></button>`).join("")}
+    ${rows.map(([k, ini, n]) => `<button class="row tappable" data-act="level" data-k="${k}"><div class="avatar">${ini}</div><span class="med grow">${n}</span><span class="cap muted">${LEVELS[sh[k]]}</span><span class="chev">${ic("right","s")}</span></button>`).join("")}
   </div>
-  <p class="cap muted" style="margin-top:4px">Tap a row to change it.</p>
-  <div class="section"><div class="label">Mom sees right now</div>
+  <p class="why">Tap a row to change it.</p>
+  <div class="section"><div class="label">Right now, Mom sees</div>
     <div class="dashed"><div class="row"><div class="avatar">J</div><div class="stack"><div class="semi">Jia</div><div>${seenBy("mom")}</div></div></div></div></div>
   <button class="link" data-go="mom">${ic("eye")} <span class="grow">See it on Mom's phone</span>${ic("arrow")}</button>
   <div class="section" style="margin-top:28px"><div class="label">Demo</div>
-    <div class="chips"><button class="btn small ghost" data-act="travel">Change the time</button><button class="btn small ghost" data-act="reset">Reset demo</button></div></div>`;
+    <div class="chips"><button class="btn small ghost" data-act="travel">Try another time</button><button class="btn small ghost" data-go="intro/1">How it works</button><button class="btn small ghost" data-act="reset">Reset</button></div></div>`;
 };
 
 V.mom = () => {
-  const r = S.replies, lvl = S.share.mom, me = meNow(), mom = personNow(P("mom"));
-  const w = windows(["mom"])[0];
-  const callLine = me.state === "free" && mom.state === "free" ? "A good time to call, right now." : w ? `Next good time: ${fmt(toHome(w.from))} your time${w.day === "tomorrow" ? " tomorrow" : ""}.` : "";
+  const lvl = S.share.mom, me = meNow(), mom = personNow(P("mom")), msgs = sentTo("mom"), w = windows(["mom"])[0];
+  const callLine = me.state === "free" && mom.state === "free" ? "Jia's free now. A good time to call." : w ? `You're both free at ${fmt(toHome(w.from))} your time${w.day === "tomorrow" ? " tomorrow" : ""}.` : "";
   return `
-  <div class="row"><span class="label home grow">Mom's phone · preview</span><button data-go="share" aria-label="Close">${ic("x")}</button></div>
+  <div class="row"><span class="label home grow">Preview · Mom's phone in Chengdu</span><button data-go="share" aria-label="Close">${ic("x")}</button></div>
+  <p class="why">This is the same app, from home.</p>
   <h1 class="title">Jia in LA</h1>
-  ${dual(`HER ${here().wd.toUpperCase()} ${fmt(here().hf)}`, `YOUR ${home().wd.toUpperCase()} ${fmt(home().hf)}`, false)}
+  ${dual(`HER ${fmt(here().hf)}`, `YOUR ${fmt(home().hf)}`, false)}
   <div class="accent" style="margin-top:20px"><div class="label here">Right now</div>
     <p class="titleS here" style="margin:4px 0">${lvl === 2 ? "Not shared" : seenBy("mom")}</p>
     ${lvl === 2 ? "" : `<p class="cap here">${callLine}</p>`}
-    <div class="chips"><button class="btn small" data-act="toast" data-v="Calling Jia…">Video call</button><button class="btn small ghost" data-act="toast" data-v="Note saved. Jia gets it when she wakes.">Leave a note</button></div></div>
-  <div class="section first"><div class="label">${r ? (delivered(r) ? "Waiting for you this morning" : "On its way") : "From Jia"}</div>
-    ${r ? `<div style="margin-top:10px">${[r.a1, r.a2].map(a => `<div style="margin:6px 0"><span class="bubble left">${esc(a)}</span></div>`).join("")}</div>
-      <p class="time muted" style="margin-top:8px">${delivered(r) ? `written at her ${fmt(r.sentHere)} · arrived at your ${fmt(7)}` : `arrives at your ${fmt(7)}, when you wake`}</p>`
-      : `<p class="muted" style="margin-top:8px">Nothing new yet. Reply to Mom from the Overnight tab to see it land here.</p>`}
+    <div class="chips"><button class="btn small" data-act="toast" data-v="Calling Jia…">Video call</button><button class="btn small ghost" data-act="toast" data-v="Saved. Jia gets it when she wakes up.">Leave a note</button></div></div>
+  <div class="section first"><div class="label">${msgs.length ? "From Jia" : "Messages"}</div>
+    ${msgs.length ? msgs.map(m => `<div style="margin-top:10px">${(m.parts).map(a => `<div style="margin:6px 0"><span class="bubble left">${esc(a)}</span></div>`).join("")}
+      <p class="time muted" style="margin-top:6px">${arrived(m) ? `arrived at your ${fmt(m.wakeHome)}` : `arrives at your ${fmt(m.wakeHome)}, after you wake up`}</p></div>`).join("")
+      : `<p class="muted" style="margin-top:8px">Nothing yet. Reply to Mom in “Last night” and it will show up here.</p>`}
   </div>`;
 };
 
-// ---------- helpers that read state ----------
-function momAsleep(){ return personNow(P("mom")).state === "asleep"; }
-function groupAsleep(){ return ["xiaoyu","momo"].every(id => personNow(P(id)).state === "asleep"); }
-function delivered(r){ if (!r.held) return true; return Date.now() + offsetMs >= r.deliverAt; }
 function seenBy(k){ const l = S.share[k], s = meNow(); if (l === 2) return "Nothing"; if (l === 1) return s.state === "free" ? "Free" : s.state === "busy" ? "Busy" : "Asleep"; return s.label; }
 
 // ---------- router ----------
 const view = document.getElementById("view"), tabs = document.getElementById("tabs"), sheet = document.getElementById("sheet"), toastEl = document.getElementById("toast");
-function route(){ let r = location.hash.slice(1) || (S.started ? "overnight" : "welcome"); if (!V[r]) r = "overnight"; return r; }
-function render(keepScroll){
-  const r = route(), y = view.scrollTop; view.innerHTML = V[r](); if (!keepScroll) view.scrollTop = 0; else view.scrollTop = y;
-  const t = tabsFor[r];
-  tabs.style.display = t ? "flex" : "none";
-  tabs.innerHTML = t ? [["overnight","moon","Overnight"],["home","house","Home now"],["overlap","overlap","Overlap"]].map(([k, i, l]) => `<button class="${t === k ? "on" : ""}" data-go="${k}">${ic(i)}<span>${l}</span></button>`).join("") : "";
+function route(){ const raw = location.hash.slice(1) || (S.onboarded ? "night" : "intro/1"); const [name, ...args] = raw.split("/"); return V[name] ? { name, args } : { name: "night", args: [] }; }
+function render(keep){
+  const r = route(), y = view.scrollTop; view.innerHTML = V[r.name](...r.args); view.scrollTop = keep ? y : 0;
+  const t = TAB[r.name]; tabs.style.display = t ? "flex" : "none";
+  tabs.innerHTML = t ? [["night","moon","Last night"],["home","house","Home now"],["calls","phone","Call times"]].map(([k, i, l]) => `<button class="${t === k ? "on" : ""}" data-go="${k}">${ic(i)}<span>${l}</span></button>`).join("") : "";
   document.querySelectorAll("textarea.answer").forEach(fit);
 }
-function go(r){ if (location.hash.slice(1) === r) render(); else location.hash = r; }
+function go(r){ sheet.classList.remove("open"); if (location.hash.slice(1) === r) render(); else location.hash = r; }
 addEventListener("hashchange", () => render());
 function fit(t){ t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
 view.addEventListener("input", e => { if (e.target.matches("textarea.answer")) fit(e.target); });
 let toastTimer;
-function toast(msg){ toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600); }
+function toast(msg){ toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2800); }
 
-// time travel (for presenting at any hour)
+function openSheet(html){ sheet.querySelector(".panel").innerHTML = html; sheet.classList.add("open"); }
+function personSheet(id){
+  const p = P(id), s = personNow(p), w = windows([id])[0];
+  openSheet(`
+    <div class="row"><div class="avatar">${p.ini}</div><div class="grow"><div class="sheetname">${p.name}</div><div class="time home">Chengdu · ${fmt(home().hf)}</div></div><span class="chip ${s.state}">${s.state}</span></div>
+    <p style="margin-top:14px">${cap(p.she)}'s ${s.label.toLowerCase()} right now.</p>
+    <p class="why">Usually asleep ${fmt(p.sleep[0], true)}–${fmt(p.sleep[1], true)} ${p.her} time. That's ${fmt(toHere(p.sleep[0]), true)}–${fmt(toHere(p.sleep[1]), true)} for you.</p>
+    ${w ? `<p class="why">Next time you're both free: <span class="here">${fmt(w.from % 24)} ${w.day === "tomorrow" ? "tomorrow" : w.day}</span> (<span class="home">${fmt(toHome(w.from))}</span> for ${p.her === "his" ? "him" : "her"}).</p>` : ""}
+    <div class="chips" style="margin-top:16px"><button class="btn" data-go="compose/${id}">Message</button>${w ? `<button class="btn ghost" data-act="plan" data-ids="${id}" data-names="${p.name}" data-from="${w.from}" data-to="${w.to}" data-day="${w.day}">Plan a call</button>` : ""}</div>`);
+}
 function openTravel(){
   const opts = [[7.25, "Morning in LA", "night there"], [14, "Afternoon in LA", "dawn there"], [20.08, "Evening in LA", "lunch there"], [23, "Late night in LA", "afternoon there"]];
-  sheet.querySelector(".panel").innerHTML = `<div class="label">Demo · pretend it's</div><p class="muted cap" style="margin:4px 0 10px">Everything follows: statuses, overlaps, deliveries.</p>
+  openSheet(`<div class="label">Demo · try another time</div><p class="why" style="margin-bottom:10px">Everything follows: who's awake, call times, when messages arrive.</p>
     ${opts.map(([h, a, b]) => `<button class="btn ghost block" data-act="setTime" data-h="${h}" style="justify-content:space-between"><span>${a}</span><span class="time muted">${fmt(h)} · ${b}</span></button>`).join("")}
-    <button class="btn block" data-act="setTime" data-h="now">Back to real time</button>`;
-  sheet.classList.add("open");
+    <button class="btn block" data-act="setTime" data-h="now">Back to real time</button>`);
 }
 function setTime(h){
-  if (h === "now"){ offsetMs = 0; }
+  if (h === "now") offsetMs = 0;
   else { const cur = clock(HERE_TZ, new Date()).hf; let d = (+h - cur); if (d < -2) d += 24; offsetMs = d * 3600e3; }
   store.set("offset", offsetMs); sheet.classList.remove("open"); render(true);
-  toast(h === "now" ? "Back to real time" : `It's ${fmt(here().hf)} in LA, ${fmt(home().hf)} at home`);
+  toast(h === "now" ? "Back to real time" : `It's ${fmt(here().hf)} for you, ${fmt(home().hf)} at home`);
 }
 sheet.addEventListener("click", e => { if (e.target === sheet) sheet.classList.remove("open"); });
-
 function ics(c){
   const start = new Date(now().getTime() + ((c.from - here().hf) * 3600e3)), end = new Date(start.getTime() + 30 * 60e3);
   const f = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const body = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Two Clocks//EN","BEGIN:VEVENT",`UID:${Date.now()}@twoclocks`,`DTSTAMP:${f(new Date())}`,`DTSTART:${f(start)}`,`DTEND:${f(end)}`,`SUMMARY:Video call with ${c.names}`,`DESCRIPTION:Their ${fmt(toHome(c.from % 24))} in Chengdu.`,"END:VEVENT","END:VCALENDAR"].join("\r\n");
+  const body = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Two Clocks//EN","BEGIN:VEVENT",`UID:${Date.now()}@twoclocks`,`DTSTAMP:${f(new Date())}`,`DTSTART:${f(start)}`,`DTEND:${f(end)}`,`SUMMARY:Video call with ${c.names}`,`DESCRIPTION:${fmt(toHome(c.from % 24))} in Chengdu.`,"END:VEVENT","END:VCALENDAR"].join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([body], { type: "text/calendar" })); a.download = "two-clocks-call.ics"; a.click();
 }
 
 document.getElementById("phone").addEventListener("click", e => {
   const el = e.target.closest("[data-go],[data-act]"); if (!el) return;
   const act = el.dataset.act;
-  if (act === "start") S.started = true;
+  if (act === "onboarded") S.onboarded = true;
   if (act === "travel"){ openTravel(); return; }
   if (act === "setTime"){ setTime(el.dataset.h); return; }
+  if (act === "person"){ personSheet(el.dataset.id); return; }
+  if (act === "pick"){ el.parentElement.querySelectorAll(".opt").forEach(o => o.classList.toggle("on", o === el)); return; }
   if (act === "send"){
-    const a1 = document.getElementById("a1").value.trim(), a2 = document.getElementById("a2").value.trim(), held = momAsleep();
-    const wait = (((7 - home().hf) % 24) + 24) % 24;
-    S.replies = { a1, a2, held, sentHere: here().hf, deliverAt: Date.now() + offsetMs + wait * 3600e3 };
-    go("overnight"); toast(held ? `Held until her ${fmt(7)}, your ${fmt(toHere(7))}` : "Sent. She's awake."); return;
+    const p = P(el.dataset.id), choice = (view.querySelector(".opt.on") || {}).dataset?.v || "now";
+    const parts = el.dataset.mode === "reply" ? [document.getElementById("a1").value.trim(), document.getElementById("a2").value.trim()] : [(document.getElementById("msg").value || "").trim()];
+    if (!parts.filter(Boolean).length){ toast("Write something first"); return; }
+    const held = choice === "wake", wake = nextWake(p), wait = ((wake - home().hf) % 24 + 24) % 24;
+    S.sent = [...S.sent, { to: p.id, parts: parts.filter(Boolean), held, wakeHome: held ? wake : home().hf, deliverAt: Date.now() + offsetMs + (held ? wait * 3600e3 : 0) }];
+    go(el.dataset.mode === "reply" || p.id === "xiaoyu" ? "night" : "home");
+    toast(held ? `Saved. ${p.name} gets it at ${p.her} ${fmt(wake)}, your ${fmt(toHere(wake))}.` : `Sent to ${p.name}.`); return;
   }
-  if (act === "quick"){ S.group = [...S.group, el.dataset.v]; render(true); toast(groupAsleep() ? "Sent. It'll be at the top of their morning." : "Sent."); return; }
+  if (act === "quick"){ S.group = [...S.group, el.dataset.v]; render(true); toast("Sent to High school friends"); return; }
   if (act === "plan"){ S.call = { ids: el.dataset.ids, names: el.dataset.names, from: +el.dataset.from, to: +el.dataset.to, day: el.dataset.day }; go("call"); return; }
   if (act === "ics"){ ics(S.call); toast("Calendar invite downloaded"); return; }
   if (act === "level"){ const sh = S.share; sh[el.dataset.k] = (sh[el.dataset.k] + 1) % 3; S.share = sh; render(true); return; }
-  if (act === "reset"){ ["replies","group","call","share","started","offset"].forEach(k => { try{ localStorage.removeItem("tc." + k); }catch(_){} }); offsetMs = 0; location.hash = ""; render(); toast("Demo reset"); return; }
+  if (act === "reset"){ store.clear(); offsetMs = 0; location.hash = "intro/1"; render(); toast("Demo reset"); return; }
   if (act === "toast"){ toast(el.dataset.v); return; }
   if (el.dataset.go) go(el.dataset.go);
 });
 
 render();
-setInterval(() => { if (!sheet.classList.contains("open") && !document.activeElement.matches("textarea")) render(true); }, 30000);
+setInterval(() => { if (!sheet.classList.contains("open") && !(document.activeElement && document.activeElement.matches("textarea"))) render(true); }, 30000);
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 </script>
