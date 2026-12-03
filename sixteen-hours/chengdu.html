@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chengdu, Right Now</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Reenie+Beanie&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#12100e;overflow:hidden;cursor:default}
+  canvas{position:fixed;inset:0;width:100%;height:100%}
+  #grain{position:fixed;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.07}
+  video{display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="grain"></div>
+<video id="vid" playsinline muted></video>
+<script>
+(() => {
+// ============================================================
+// Chengdu, Right Now
+// Close your eyes and you hear Chengdu at this exact minute (16 hours ahead).
+// Open them and it goes silent. What happens while you're looking is written down and crossed out.
+//
+// Real recordings: put files in ./sounds/ named night.mp3, morning.mp3, street.mp3,
+// lunch.mp3, teahouse.mp3, evening.mp3, late.mp3. Any file that exists replaces the
+// synthesized sound for that part of the day.
+//
+// Keys: D demo (a whole day in 8 min) · 1–7 jump to a part of the day · 0 back to live
+//       Space (hold) = eyes closed without a camera · R reset · H show keys
+// ============================================================
+
+// ---------- paper grain ----------
+(function(){ const c = document.createElement("canvas"); c.width = c.height = 300; const x = c.getContext("2d"), d = x.createImageData(300,300);
+  for (let i=0;i<d.data.length;i+=4){ const v = 120 + Math.random()*120; d.data[i]=v; d.data[i+1]=v*.97; d.data[i+2]=v*.9; d.data[i+3] = Math.random()<.3 ? 60 : 0; }
+  x.putImageData(d,0,0); document.getElementById("grain").style.backgroundImage = `url(${c.toDataURL()})`; })();
+
+const R = Math.random, pick = a => a[Math.floor(R()*a.length)];
+const rough = (() => { let s = 1; const r = () => (s = (s*16807) % 2147483647) / 2147483647, j = a => (r()-.5)*2*a;
+  return { seed(v){ s = (Math.floor(Math.abs(v)) % 2147483646) + 1; },
+    line(ctx,x1,y1,x2,y2,a=1.2){ const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy)||1, nx=-dy/L, ny=dx/L, bow=(r()-.5)*Math.min(5,L*.03);
+      ctx.beginPath(); ctx.moveTo(x1+j(a), y1+j(a)); ctx.quadraticCurveTo((x1+x2)/2+nx*bow+j(a), (y1+y2)/2+ny*bow+j(a), x2+j(a), y2+j(a)); ctx.stroke(); } }; })();
+
+const INK = "232,224,208", PINK = "240,71,159", BLUE = "142,162,255", HAND = '"Reenie Beanie", cursive';
+
+// ---------- the day in Chengdu ----------
+const SCENES = [
+  { key:"night",    from:0,  to:5,  label:"the city asleep", hum:.20, rain:true, ev:{ car:1.2, dog:.3 } },
+  { key:"morning",  from:5,  to:8,  label:"the morning",     hum:.26, ev:{ bird:7, broom:1.3, bus:.9, ebike:1.5, voices:2 } },
+  { key:"street",   from:8,  to:11, label:"the street",      hum:.40, ev:{ car:5, ebike:5, voices:6, bird:1 } },
+  { key:"lunch",    from:11, to:13, label:"lunch",           hum:.30, ev:{ wok:3, chop:2, bowl:5, voices:4, ebike:1.5 } },
+  { key:"teahouse", from:13, to:18, label:"the teahouse",    hum:.26, ev:{ discard:12, shuffle:1.2, cup:3, voices:7, bird:1 } },
+  { key:"evening",  from:18, to:21, label:"the evening",     hum:.34, music:true, ev:{ voices:5, bowl:2, ebike:3, car:2 } },
+  { key:"late",     from:21, to:24, label:"late evening",    hum:.20, ev:{ tv:3, car:1.4 } },
+];
+const LABEL = { car:"a car going by", ebike:"an e-bike horn", bird:"birds", broom:"someone sweeping", bus:"a bus", voices:"people talking",
+  wok:"someone's wok", chop:"someone chopping", bowl:"bowls", discard:"mahjong", shuffle:"a mahjong shuffle", cup:"a teacup lid",
+  tv:"a TV in another room", dog:"a dog", music:"square-dance music", rain:"rain" };
+const sceneAt = min => { const h = ((min/60) % 24 + 24) % 24; return SCENES.find(s => h >= s.from && h < s.to) || SCENES[0]; };
+
+function liveChengdu(){ const p = new Intl.DateTimeFormat("en-GB", { timeZone:"Asia/Shanghai", hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23" }).formatToParts(new Date());
+  const g = t => +p.find(x => x.type === t).value; return g("hour")*60 + g("minute") + g("second")/60; }
+const fmt = min => { min = ((min % 1440) + 1440) % 1440; return String(Math.floor(min/60)).padStart(2,"0") + ":" + String(Math.floor(min%60)).padStart(2,"0"); };
+
+// ---------- audio ----------
+let ac = null, master, dry, verb, humGain, rainGain, noiseBuf, brownBuf, bedGain = null, bedSrc = null, bedKey = null;
+function makeNoise(brown){ const b = ac.createBuffer(2, ac.sampleRate*4, ac.sampleRate);
+  for (let ch=0; ch<2; ch++){ const d = b.getChannelData(ch); let last = 0;
+    for (let i=0;i<d.length;i++){ const w = R()*2-1; if (brown){ last = (last + .02*w)/1.02; d[i] = last*3.5; } else d[i] = w; } } return b; }
+function impulse(sec, decay){ const n = ac.sampleRate*sec, b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let ch=0; ch<2; ch++){ const d = b.getChannelData(ch); for (let i=0;i<n;i++) d[i] = (R()*2-1) * Math.pow(1 - i/n, decay); } return b; }
+function initAudio(){
+  ac = new (window.AudioContext||window.webkitAudioContext)();
+  master = ac.createGain(); master.gain.value = 0;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -18; master.connect(comp).connect(ac.destination);
+  verb = ac.createConvolver(); verb.buffer = impulse(2.6, 2.4); const wet = ac.createGain(); wet.gain.value = .5; verb.connect(wet).connect(master);
+  dry = ac.createGain(); dry.connect(master);
+  noiseBuf = makeNoise(false); brownBuf = makeNoise(true);
+  // the city's hum, always there
+  const h = loopNoise(brownBuf), hf = ac.createBiquadFilter(); hf.type = "lowpass"; hf.frequency.value = 280;
+  humGain = ac.createGain(); humGain.gain.value = 0; h.connect(hf).connect(humGain).connect(dry);
+  // rain bed (night only, some nights)
+  const r = loopNoise(noiseBuf), rl = ac.createBiquadFilter(), rh = ac.createBiquadFilter(); rl.type = "lowpass"; rl.frequency.value = 4200; rh.type = "highpass"; rh.frequency.value = 500;
+  rainGain = ac.createGain(); rainGain.gain.value = 0; r.connect(rh).connect(rl).connect(rainGain).connect(dry); rainGain.connect(verb);
+  SCENES.forEach(loadReal);
+}
+function loopNoise(buf){ const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.start(0, R()*3); return s; }
+async function loadReal(s){ try{ const res = await fetch(`sounds/${s.key}.mp3`); if (!res.ok) return; s.buf = await ac.decodeAudioData(await res.arrayBuffer()); }catch(e){} }
+
+// a sound placed somewhere in the city: further away = darker, quieter, more echo
+function place(dist, pan, life){
+  const p = ac.createStereoPanner(), f = ac.createBiquadFilter(), g = ac.createGain(), send = ac.createGain();
+  p.pan.value = pan; f.type = "lowpass"; f.frequency.value = 9000*(1-dist) + 500; g.gain.value = 1 - dist*.55; send.gain.value = .2 + dist*.7;
+  p.connect(f).connect(g); g.connect(dry); g.connect(send).connect(verb);
+  setTimeout(() => [p,f,g,send].forEach(n => { try{ n.disconnect(); }catch(e){} }), (life + 4)*1000);
+  return p; }
+function noise(buf, t, d){ const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.start(t, R()*3); s.stop(t + d); return s; }
+function osc(type, f, t, d){ const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(t + d); return o; }
+function filt(type, f, q=1){ const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
+function env(t, a, peak, d){ const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); return g; }
+function ping(f, t, dec, vol, out){ const o = osc("sine", f, t, dec + .05), g = env(t, .003, vol, dec); o.connect(g).connect(out); }
+
+const SOUND = {
+  car(t){ const d = 3.5 + R()*2.5, dir = R()<.5 ? -1 : 1, out = place(.45 + R()*.4, 0, d);
+    out.pan.setValueAtTime(-.9*dir, t); out.pan.linearRampToValueAtTime(.9*dir, t + d);
+    const s = noise(brownBuf, t, d), f = filt("lowpass", 250), g = ac.createGain();
+    f.frequency.setValueAtTime(250, t); f.frequency.linearRampToValueAtTime(1200, t + d*.5); f.frequency.linearRampToValueAtTime(250, t + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.9, t + d*.5); g.gain.linearRampToValueAtTime(0, t + d);
+    s.connect(f).connect(g).connect(out); return d; },
+  ebike(t){ const out = place(.35 + R()*.4, R()*1.6 - .8, 1), f = 1900 + R()*500, n = R()<.6 ? 2 : 3;
+    for (let i=0;i<n;i++){ const st = t + i*.17, o = osc("square", f, st, .1), g = env(st, .005, .05, .09), lp = filt("lowpass", 3200); o.connect(lp).connect(g).connect(out); } return .6; },
+  bird(t){ const out = place(.35 + R()*.45, R()*1.8 - .9, 2), n = 3 + (R()*6|0), base = 2800 + R()*1800; let st = t;
+    for (let i=0;i<n;i++){ const d = .05 + R()*.08, o = osc("sine", base + R()*600, st, d + .02), g = env(st, .008, .045, d);
+      o.frequency.exponentialRampToValueAtTime(base + (R()-.3)*1800, st + d); o.connect(g).connect(out); st += d + .06 + R()*.15; } return st - t; },
+  broom(t){ const out = place(.3 + R()*.35, R()*1.4 - .7, 12), n = 5 + (R()*5|0); let st = t;
+    for (let i=0;i<n;i++){ const s = noise(noiseBuf, st, .6), b = filt("bandpass", 1800, .8), g = env(st, .14, .35, .35);
+      b.frequency.setValueAtTime(1700, st); b.frequency.linearRampToValueAtTime(3400, st + .45); s.connect(b).connect(g).connect(out); st += 1 + R()*.4; } return st - t; },
+  bus(t){ const out = place(.5, R()*.8 - .4, 9), e = osc("sawtooth", 46, t, 8), lp = filt("lowpass", 170), g = ac.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + 2.5); g.gain.linearRampToValueAtTime(.25, t + 5); g.gain.linearRampToValueAtTime(0, t + 8); e.connect(lp).connect(g).connect(out);
+    const hs = noise(noiseBuf, t + 2.6, 1.6), hp = filt("highpass", 2600), hg = env(t + 2.6, .03, .25, 1.3); hs.connect(hp).connect(hg).connect(out); return 8; },
+  voices(t, opts = {}){ const dist = opts.dist ?? (.55 + R()*.35), out = place(dist, R()*1.6 - .8, 8), n = 6 + (R()*14|0), base = pick([120, 150, 190, 220]) * (.9 + R()*.2);
+    let st = t, pitch = base;
+    for (let i=0;i<n;i++){ const d = .08 + R()*.09;
+      const s = noise(noiseBuf, st, d + .05), b1 = filt("bandpass", 450 + R()*450, 5), b2 = filt("bandpass", 1100 + R()*1100, 6), g = env(st, .02, opts.tv ? .25 : .4, d);
+      s.connect(b1).connect(g); s.connect(b2).connect(g); g.connect(out);
+      pitch = Math.max(base*.75, Math.min(base*1.4, pitch + (R()-.5)*30));
+      const o = osc("triangle", pitch, st, d + .05), lp = filt("lowpass", opts.tv ? 700 : 900), vg = env(st, .02, .1, d); o.frequency.linearRampToValueAtTime(pitch*(1 + (R()-.5)*.12), st + d);
+      o.connect(lp).connect(vg).connect(out);
+      st += d + .03 + R()*.06 + (R()<.12 ? .3 + R()*.3 : 0); } return st - t; },
+  tv(t){ return SOUND.voices(t, { tv:true, dist:.85 }); },
+  wok(t){ const out = place(.25 + R()*.3, R()*1.2 - .6, 6), d = 2.4 + R()*1.8, s = noise(noiseBuf, t, d), hp = filt("highpass", 2400), bp = filt("bandpass", 5200, .5), g = ac.createGain();
+    g.gain.setValueAtTime(0, t); for (let k=0; k<d/.025; k++) g.gain.setValueAtTime((k < 8 ? .55 : .22) * (.3 + R()*.7), t + k*.025); g.gain.setValueAtTime(0, t + d);
+    s.connect(hp).connect(bp).connect(g).connect(out);
+    for (let i=0;i<3 + (R()*4|0); i++){ const st = t + R()*d; ping(1750 + R()*200, st, .12, .05, out); ping(2650 + R()*200, st, .1, .035, out); } return d; },
+  chop(t){ const out = place(.3 + R()*.3, R()*1.2 - .6, 5), n = 8 + (R()*9|0); let st = t;
+    for (let i=0;i<n;i++){ const o = osc("sine", 170, st, .1), g = env(st, .002, .35, .07); o.frequency.exponentialRampToValueAtTime(80, st + .08); o.connect(g).connect(out);
+      const s = noise(noiseBuf, st, .03), b = filt("bandpass", 1300, 2), cg = env(st, .001, .25, .02); s.connect(b).connect(cg).connect(out); st += .17 + R()*.08; } return st - t; },
+  bowl(t){ const out = place(.3 + R()*.4, R()*1.4 - .7, 2), k = .85 + R()*.3; [2300, 3720, 5380].forEach((f, i) => ping(f*k, t, .7 - i*.15, .045/(i+1), out)); return .8; },
+  discard(t){ const out = place(.25 + R()*.4, R()*1.4 - .7, 1), clack = (st, v) => { const s = noise(noiseBuf, st, .02), b = filt("bandpass", 3000 + R()*1500, 2.5), g = env(st, .001, .55*v, .008); s.connect(b).connect(g).connect(out); ping(2000 + R()*700, st, .045, .1*v, out); };
+    clack(t, 1); if (R() < .7) clack(t + .03 + R()*.04, .5); return .2; },
+  shuffle(t){ const out = place(.3 + R()*.3, R()*1.2 - .6, 5), d = 2.6 + R()*1.4;
+    for (let i=0;i<60 + (R()*50|0); i++){ const st = t + R()*d, s = noise(noiseBuf, st, .02), b = filt("bandpass", 2600 + R()*2200, 2.5), g = env(st, .001, .12 + R()*.25, .007); s.connect(b).connect(g).connect(out); }
+    const rs = noise(noiseBuf, t, d), rb = filt("bandpass", 1400, .9), rg = ac.createGain(); rg.gain.setValueAtTime(0, t); rg.gain.linearRampToValueAtTime(.08, t + .3); rg.gain.linearRampToValueAtTime(0, t + d); rs.connect(rb).connect(rg).connect(out); return d; },
+  cup(t){ const out = place(.25 + R()*.35, R()*1.2 - .6, 2), s = noise(noiseBuf, t, .4), b = filt("bandpass", 4200, 9), g = env(t, .05, .12, .3);
+    s.connect(b).connect(g).connect(out); ping(3100 + R()*300, t + .38, .35, .05, out); return .8; },
+  dog(t){ const out = place(.85, R()*1.6 - .8, 2);
+    for (let i=0; i<2; i++){ const st = t + i*.35, o = osc("sawtooth", 420, st, .16), b = filt("bandpass", 850, 1.5), g = env(st, .01, .2, .13); o.frequency.exponentialRampToValueAtTime(260, st + .14); o.connect(b).connect(g).connect(out); } return .8; },
+};
+
+// square-dance music from across the neighbourhood: a kick and a pentatonic tune, very far away
+let musicOut = null, musicNext = 0, musicStep = 0, musicNote = 0;
+const PENTA = [523, 587, 659, 784, 880, 1047];
+function scheduleMusic(on){
+  if (!on){ musicNext = 0; return; }
+  if (!musicOut){ musicOut = ac.createGain(); musicOut.gain.value = .55; const lp = filt("lowpass", 700), p = ac.createStereoPanner(); p.pan.value = -.5; musicOut.connect(lp).connect(p); p.connect(dry); const s = ac.createGain(); s.gain.value = 1.2; p.connect(s).connect(verb); }
+  const beat = 60/128/2;
+  if (musicNext < ac.currentTime) musicNext = ac.currentTime + .05;
+  while (musicNext < ac.currentTime + .25){ const t = musicNext;
+    if (musicStep % 2 === 0){ const o = osc("sine", 110, t, .2), g = env(t, .002, .6, .15); o.frequency.exponentialRampToValueAtTime(48, t + .15); o.connect(g).connect(musicOut); }
+    if (R() < .8){ musicNote = Math.max(0, Math.min(PENTA.length-1, musicNote + pick([-1,0,1,1,-1,2,-2]))); const o = osc("square", PENTA[musicNote], t, beat), g = env(t, .01, .05, beat*.8); o.connect(g).connect(musicOut); }
+    musicNext += beat; musicStep++; }
+}
+
+// a real recording for this part of the day, if one is in ./sounds/
+function setBed(s){
+  if (bedKey === s.key) return; bedKey = s.key;
+  if (bedGain){ const og = bedGain, os = bedSrc; og.gain.linearRampToValueAtTime(0, ac.currentTime + 2); setTimeout(() => { try{ os.stop(); }catch(e){} }, 2500); bedGain = bedSrc = null; }
+  if (!s.buf) return;
+  bedSrc = ac.createBufferSource(); bedSrc.buffer = s.buf; bedSrc.loop = true; bedGain = ac.createGain(); bedGain.gain.value = 0;
+  bedSrc.connect(bedGain).connect(master); bedSrc.start(0, R()*Math.max(0, s.buf.duration - 1)); bedGain.gain.linearRampToValueAtTime(1, ac.currentTime + 2);
+}
+
+// ---------- state ----------
+let started = false, closed = false, camOk = false, demo = false, offset = 0, cdMin = liveChengdu(), showKeys = false, toast = null;
+let session = null, receipt = null, ghosts = [], rainy = R() < .5, lastRainDay = -1;
+const cv = document.getElementById("c"), ctx = cv.getContext("2d"); let W, H, DPR;
+function resize(){ DPR = Math.min(2, devicePixelRatio||1); W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+addEventListener("resize", resize); resize();
+
+function happen(kind){
+  const label = LABEL[kind];
+  if (closed && session){ session.heard[label] = (session.heard[label] || 0) + 1; }
+  else if (started){ ghosts.push({ text: label, x: W*(.15 + R()*.7), y: H*(.12 + R()*.76), t0: performance.now(), rot: (R()-.5)*.1 }); if (ghosts.length > 14) ghosts.shift(); }
+}
+
+function setClosed(c){
+  if (!started || c === closed) return; closed = c;
+  const now = ac ? ac.currentTime : 0;
+  if (c){
+    session = { from: cdMin, t0: performance.now(), heard: {} }; receipt = null; ghosts = [];
+    master.gain.cancelScheduledValues(now); master.gain.setValueAtTime(master.gain.value, now); master.gain.linearRampToValueAtTime(1, now + 1.4);   // drifting in
+  } else {
+    master.gain.cancelScheduledValues(now); master.gain.setValueAtTime(master.gain.value, now); master.gain.linearRampToValueAtTime(0, now + .12); // gone
+    if (session){ const secs = (performance.now() - session.t0)/1000;
+      if (secs > 1.5) receipt = { from: session.from, to: cdMin, secs, heard: session.heard, t0: performance.now() }; session = null; }
+  }
+}
+
+// ---------- drawing ----------
+function text(t, x, y, rgb, size, align="center", alpha=1, rot=0){ ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.globalAlpha = alpha;
+  ctx.fillStyle = `rgb(${rgb})`; ctx.font = `${size}px ${HAND}`; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.fillText(t, 0, 0);
+  const w = ctx.measureText(t).width; ctx.restore(); return w; }
+const plural = n => n === 1 ? "" : "s";
+function duration(secs){ if (secs < 60) return `${Math.round(secs)} second${plural(Math.round(secs))}`; const m = Math.round(secs/60); return `${m} minute${plural(m)}`; }
+
+function draw(now){
+  rough.seed(Math.floor(now/140)*97 + 7);
+  ctx.clearRect(0, 0, W, H);
+  const cx = W/2, cy = H/2;
+  if (closed){ text(`chengdu ${fmt(cdMin)}`, W - 28, H - 26, PINK, 22, "right", .18); return; }   // nobody is looking anyway
+
+  if (!started){
+    text("lie down. close your eyes.", cx, cy - 10, INK, 54, "center", .9);
+    text("headphones on  ·  click anywhere to begin", cx, cy + 44, INK, 26, "center", .45);
+    text("no camera? hold space", cx, cy + 76, INK, 20, "center", .3);
+    return;
+  }
+
+  // what's happening there right now, that you're not hearing
+  ghosts = ghosts.filter(g => now - g.t0 < 5000);
+  ctx.strokeStyle = `rgba(${PINK},.5)`; ctx.lineWidth = 2;
+  ghosts.forEach(g => { const k = (now - g.t0)/5000, a = Math.sin(Math.PI*Math.min(1, k*1.2))*.55;
+    const w = text(g.text, g.x, g.y, INK, 30, "center", a, g.rot);
+    if (k > .25){ ctx.save(); ctx.globalAlpha = a; ctx.translate(g.x, g.y); ctx.rotate(g.rot); const p = Math.min(1, (k-.25)*3);
+      rough.line(ctx, -w/2 - 4, 2, -w/2 - 4 + (w + 8)*p, -1, 1); ctx.restore(); } });
+
+  if (receipt && now - receipt.t0 < 14000){
+    const a = Math.min(1, (now - receipt.t0)/600) * Math.min(1, (14000 - (now - receipt.t0))/1500);
+    text(`chengdu ${fmt(receipt.from)}  →  ${fmt(receipt.to)}`, cx, cy - 66, PINK, 34, "center", a);
+    text(`you were there for ${duration(receipt.secs)}`, cx, cy - 6, INK, 46, "center", a*.95);
+    const heard = Object.entries(receipt.heard).sort((p,q) => q[1] - p[1]).slice(0, 4).map(([l,n]) => n > 1 ? `${l} ×${n}` : l);
+    text(heard.length ? heard.join("  ·  ") : "nothing much. it was quiet.", cx, cy + 54, INK, 28, "center", a*.6);
+  } else {
+    text("close your eyes", cx, cy, INK, 46, "center", .55);
+  }
+  const la = cdMin - 16*60;
+  text(`chengdu ${fmt(cdMin)}`, W - 28, 30, PINK, 26, "right", .7);
+  text(`los angeles ${fmt(la)}`, W - 28, 58, BLUE, 22, "right", .45);
+  if (demo) text("demo · a day in 8 minutes", 28, 30, INK, 20, "left", .35);
+  if (toast && now - toast.t < 2200) text(toast.msg, cx, H - 40, INK, 24, "center", .55);
+  if (showKeys) text("D demo  ·  1–7 jump  ·  0 live  ·  hold space  ·  R reset", cx, H - 70, INK, 20, "center", .4);
+}
+
+// ---------- main loop ----------
+let lastNow = performance.now(), lastScene = null;
+const DEMO_SPEED = 3;   // Chengdu minutes per real second → 24 h in 8 min
+function loop(now){
+  const dt = Math.min(.1, (now - lastNow)/1000); lastNow = now;
+  if (demo) cdMin = (cdMin + DEMO_SPEED*dt) % 1440; else cdMin = (liveChengdu() + offset + 1440) % 1440;
+  if (started && ac){
+    const s = sceneAt(cdMin), t = ac.currentTime;
+    if (s !== lastScene){ lastScene = s; humGain.gain.linearRampToValueAtTime(s.hum, t + 2); setBed(s);
+      const day = Math.floor(Date.now()/864e5); if (day !== lastRainDay){ lastRainDay = day; rainy = R() < .5; } }
+    rainGain.gain.setTargetAtTime(s.rain && rainy && !s.buf ? .1 : 0, t, 1.5);
+    if (s.buf){ if (closed && session && R() < dt) happenScene(s); }
+    else {
+      for (const [kind, perMin] of Object.entries(s.ev)) if (R() < perMin/60*dt){ SOUND[kind](t + .05); happen(kind); }
+      scheduleMusic(!!s.music); if (s.music && R() < dt/6) happen("music");
+      if (s.rain && rainy && R() < dt/8) happen("rain");
+    }
+  }
+  draw(now);
+  requestAnimationFrame(loop);
+}
+function happenScene(s){ if (session) session.heard[s.label] = 1; }
+
+// ---------- start: camera if there is one, space bar if not ----------
+async function start(){
+  if (started) return; started = true;
+  try{ initAudio(); await ac.resume(); }catch(e){}
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({ video:{ width:640, height:480 } });
+    const vid = document.getElementById("vid"); vid.srcObject = stream; await vid.play();
+    const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+    const fileset = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    const lm = await vision.FaceLandmarker.createFromOptions(fileset, {
+      baseOptions:{ modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task", delegate:"GPU" },
+      runningMode:"VIDEO", numFaces:1, outputFaceBlendshapes:true });
+    camOk = true;
+    let lastTs = -1, lastDetect = 0, closedFrames = 0, openFrames = 0, noFace = 0;
+    const tick = () => {
+      const tnow = performance.now();
+      if (vid.readyState >= 2 && vid.currentTime !== lastTs && tnow - lastDetect > 66){ lastTs = vid.currentTime; lastDetect = tnow;
+        const r = lm.detectForVideo(vid, tnow), bs = r.faceBlendshapes && r.faceBlendshapes[0];
+        if (bs){ noFace = 0; const get = n => (bs.categories.find(c => c.categoryName === n) || {score:0}).score, blink = (get("eyeBlinkLeft") + get("eyeBlinkRight"))/2;
+          if (blink > .55){ closedFrames++; openFrames = 0; } else if (blink < .35){ openFrames++; closedFrames = 0; }
+          if (closedFrames > 4) setClosed(true); if (openFrames > 1) setClosed(false);
+        } else { noFace++; if (noFace > 8) setClosed(false); if (noFace > 120){ receipt = null; ghosts = []; } } }   // ~8 s with nobody there: ready for the next person
+      requestAnimationFrame(tick); };
+    tick();
+  }catch(err){ camOk = false; }
+}
+addEventListener("pointerdown", () => { if (!started) start(); });
+addEventListener("keydown", e => {
+  if (e.code === "Space"){ e.preventDefault(); if (!started) start(); if (!e.repeat) setClosed(true); return; }
+  const k = e.key.toLowerCase();
+  if (k === "d"){ demo = !demo; if (demo) cdMin = (liveChengdu() + offset + 1440) % 1440; else offset = 0; toast = { msg: demo ? "demo: a whole day in 8 minutes" : "live: chengdu right now", t: performance.now() }; }
+  if (k >= "1" && k <= "7"){ const s = SCENES[+k - 1], target = s.from*60 + 2; if (demo) cdMin = target; else offset = target - liveChengdu(); toast = { msg: `jumped to ${s.label}`, t: performance.now() }; }
+  if (k === "0"){ demo = false; offset = 0; toast = { msg: "live: chengdu right now", t: performance.now() }; }
+  if (k === "r"){ receipt = null; ghosts = []; session = null; }
+  if (k === "h") showKeys = !showKeys;
+});
+addEventListener("keyup", e => { if (e.code === "Space"){ e.preventDefault(); setClosed(false); } });
+addEventListener("load", () => document.fonts && document.fonts.load(`30px ${HAND}`));
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
