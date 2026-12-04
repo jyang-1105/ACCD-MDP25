@@ -79,7 +79,7 @@
 
   <hr>
   <p class="label">part 2 · one complete translation</p>
-  <p style="font-size:32px;line-height:1.1;margin:0;max-width:720px">I kept going with <a href="#eyes" style="color:var(--blue)">messages that arrive when you're not looking</a>. <a href="process.html" style="color:var(--pink)">see the process →</a></p>
+  <p style="font-size:32px;line-height:1.1;margin:0;max-width:720px">I kept going with <a href="#eyes" style="color:var(--blue)">messages that arrive when you're not looking</a>, then took the screen away: <a href="#chengdu" style="color:var(--blue)">chengdu, right now</a>. Close your eyes and you hear Chengdu at this exact minute. <a href="process.html" style="color:var(--pink)">see the process →</a></p>
 
   <footer>Jia Yang · 2026</footer>
 </main>
@@ -138,7 +138,7 @@ function drawPic(cv){
 document.querySelectorAll(".card canvas").forEach(drawPic);
 
 const view = document.getElementById("view"), frame = document.getElementById("frame");
-const FILES = { earth:"earth.html", eyes:"eyes.html", call:"call.html" };
+const FILES = { earth:"earth.html", eyes:"eyes.html", call:"call.html", chengdu:"chengdu.html" };
 function route(){
   const k = location.hash.slice(1);
   if (FILES[k]){ if (!frame.src.endsWith(FILES[k])) frame.src = FILES[k]; view.classList.add("open"); setTimeout(() => frame.focus(), 300); }
