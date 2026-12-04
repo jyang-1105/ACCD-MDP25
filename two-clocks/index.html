@@ -135,10 +135,30 @@
   .youare{display:flex; align-items:center; gap:10px; width:100%; padding:12px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin-top:16px}
   .tappable{width:100%}
   .sheetname{font-weight:600; font-size:28px; letter-spacing:-1px; line-height:32px}
+
+  /* prototype test mode */
+  #testbar{display:none; flex:none; background:var(--ink); color:var(--white); padding:calc(var(--safe-t) + 10px) 16px 12px; gap:12px; align-items:flex-start}
+  body.testing #testbar{display:flex}
+  body.testing #view{padding-top:16px !important}
+  @media (min-width:600px){ #testbar{padding-top:50px} }
+  #testbar .tl{font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; opacity:.6}
+  #testbar .tt{font-size:14px; line-height:19px; margin-top:2px}
+  #testbar button{color:var(--white); opacity:.7; font-size:12px; white-space:nowrap; border:1px solid rgba(255,255,255,.35); border-radius:3px; padding:4px 8px; margin-top:2px}
+  .scale{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:12px}
+  .scale.five{grid-template-columns:repeat(5,1fr)}
+  .scale button{border:1px solid var(--line); border-radius:4px; padding:11px 0; text-align:center; font-family:var(--mono)}
+  .scale button.on{background:var(--ink); color:var(--white); border-color:var(--ink)}
+  .ends{display:flex; justify-content:space-between; margin-top:6px}
+  input.pid{width:100%; border:1px solid var(--line); border-radius:4px; padding:12px; font:inherit; outline:none; margin-top:8px}
+  table.res{width:100%; border-collapse:collapse; font-size:13px; margin-top:8px}
+  table.res th{font-family:var(--mono); font-weight:500; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); text-align:left; padding:6px 4px; border-bottom:1px solid var(--line)}
+  table.res td{padding:8px 4px; border-bottom:1px solid var(--line); vertical-align:top}
+  .script{background:#f7f6f2; border-radius:4px; padding:12px 14px; font-size:14px; line-height:20px; margin-top:8px}
 </style>
 </head>
 <body>
 <div id="phone">
+  <div id="testbar"></div>
   <main id="view"></main>
   <nav id="tabs"></nav>
   <div id="sheet"><div class="panel"></div></div>
@@ -460,10 +480,12 @@ function seenBy(k){ const l = S.share[k], s = meNow(); if (l === 2) return "Noth
 const view = document.getElementById("view"), tabs = document.getElementById("tabs"), sheet = document.getElementById("sheet"), toastEl = document.getElementById("toast");
 function route(){ const raw = location.hash.slice(1) || (S.onboarded ? "night" : "intro/1"); const [name, ...args] = raw.split("/"); return V[name] ? { name, args } : { name: "night", args: [] }; }
 function render(keep){
+  if (TEST && testRender()) return;
   const r = route(), y = view.scrollTop; view.innerHTML = V[r.name](...r.args); view.scrollTop = keep ? y : 0;
   const t = TAB[r.name]; tabs.style.display = t ? "flex" : "none";
   tabs.innerHTML = t ? [["night","moon","Last night"],["home","house","Home now"],["calls","phone","Call times"]].map(([k, i, l]) => `<button class="${t === k ? "on" : ""}" data-go="${k}">${ic(i)}<span>${l}</span></button>`).join("") : "";
   document.querySelectorAll("textarea.answer").forEach(fit);
+  if (TEST) testAfterRender(r.name);
 }
 function go(r){ sheet.classList.remove("open"); if (location.hash.slice(1) === r) render(); else location.hash = r; }
 addEventListener("hashchange", () => render());
@@ -474,6 +496,7 @@ function toast(msg){ toastEl.textContent = msg; toastEl.classList.add("show"); c
 
 function openSheet(html){ sheet.querySelector(".panel").innerHTML = html; sheet.classList.add("open"); }
 function personSheet(id){
+  if (id === "dad") flags.dad = true;
   const p = P(id), s = personNow(p), w = windows([id])[0];
   openSheet(`
     <div class="row"><div class="avatar">${p.ini}</div><div class="grow"><div class="sheetname">${p.name}</div><div class="time home">Chengdu · ${fmt(home().hf)}</div></div><span class="chip ${s.state}">${s.state}</span></div>
@@ -494,7 +517,7 @@ function setTime(h){
   store.set("offset", offsetMs); sheet.classList.remove("open"); render(true);
   toast(h === "now" ? "Back to real time" : `It's ${fmt(here().hf)} for you, ${fmt(home().hf)} at home`);
 }
-sheet.addEventListener("click", e => { if (e.target === sheet) sheet.classList.remove("open"); });
+sheet.addEventListener("click", e => { if (e.target === sheet && !(TEST && run && run.phase === "rate")) sheet.classList.remove("open"); });
 function ics(c){
   const start = new Date(now().getTime() + ((c.from - here().hf) * 3600e3)), end = new Date(start.getTime() + 30 * 60e3);
   const f = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -527,6 +550,141 @@ document.getElementById("phone").addEventListener("click", e => {
   if (act === "toast"){ toast(el.dataset.v); return; }
   if (el.dataset.go) go(el.dataset.go);
 });
+
+// ================= prototype test mode: open the app with ?test =================
+const TEST = /[?&]test\b/.test(location.search);
+let flags = {};
+const TS = { get(k, d){ try{ const v = localStorage.getItem("tct." + k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+             set(k, v){ try{ localStorage.setItem("tct." + k, JSON.stringify(v)); }catch(e){} } };
+const TASKS = [
+  { id:"intro",   text:"Go through the intro. Then tell us, in your own words, what this app is for.", done: () => S.onboarded },
+  { id:"reply",   text:"Last night Mom asked you two things. Answer her, without waking her up.", done: () => S.sent.some(m => m.to === "mom"), reset: () => { S.sent = S.sent.filter(m => m.to !== "mom"); } },
+  { id:"dad",     text:"Find out what Dad is doing right now, and what time it is for him.", done: () => !!flags.dad },
+  { id:"call",    text:"Set up a video call with your friends Xiaoyu and Momo.", done: () => !!(S.call && S.call.ids.includes("xiaoyu") && S.call.ids.includes("momo")), reset: () => { S.call = null; } },
+  { id:"privacy", text:"Make it so Dad can't see anything about your day.", done: () => S.share.dad === 2, reset: () => { const sh = S.share; sh.dad = 0; S.share = sh; } },
+  { id:"momview", text:"Check how your reply to Mom looks on her phone.", done: () => route().name === "mom" }
+];
+let run = TS.get("run", null);
+const saveRun = () => TS.set("run", run);
+const testbar = document.getElementById("testbar");
+if (TEST) document.body.classList.add("testing");
+
+function startTask(i){
+  flags = {}; const t = TASKS[i]; if (t.reset) t.reset();
+  run.i = i; run.phase = "task"; run.t0 = Date.now(); run.taps = 0; run.screens = []; saveRun();
+}
+function finishTask(success){
+  const t = TASKS[run.i];
+  run.pending = { task: t.id, success, seconds: Math.round((Date.now() - run.t0) / 100) / 10, taps: run.taps, screens: run.screens.join(" > "), held: t.id === "reply" ? !!(S.sent.find(m => m.to === "mom") || {}).held : "" };
+  if (!success){ rate(null); return; }
+  run.phase = "rate"; saveRun();
+  openSheet(`<div class="label">Task ${run.i + 1} done ${ic("check","s")}</div>
+    <p class="titleS" style="margin-top:6px">How easy was that?</p>
+    <div class="scale">${[1,2,3,4,5,6,7].map(n => `<button data-act="rate" data-v="${n}">${n}</button>`).join("")}</div>
+    <div class="ends cap muted"><span>Very hard</span><span>Very easy</span></div>`);
+}
+function rate(v){
+  run.pending.ease = v; run.results.push(run.pending); run.pending = null; sheet.classList.remove("open");
+  if (run.i + 1 < TASKS.length){ startTask(run.i + 1); render(true); }
+  else { run.phase = "end"; saveRun(); render(); }
+}
+function testCheck(){ if (TEST && run && run.phase === "task" && TASKS[run.i].done()) finishTask(true); }
+function testAfterRender(name){
+  if (!run || run.phase !== "task") return;
+  if (run.screens[run.screens.length - 1] !== name){ run.screens.push(name); saveRun(); }
+  const t = TASKS[run.i];
+  testbar.innerHTML = `<div class="grow"><div class="tl">Task ${run.i + 1} of ${TASKS.length} · ${esc(run.pid)}</div><div class="tt">${t.text}</div></div><button data-act="giveup">Skip task</button>`;
+  setTimeout(testCheck, 60);
+}
+function testRender(){
+  tabs.style.display = "none";
+  if (run && run.phase === "rate") return false;
+  if (run && (run.phase === "task")) return false;
+  testbar.innerHTML = `<div class="grow"><div class="tl">Two Clocks · prototype test</div><div class="tt">${!run ? "Moderator: set up a participant" : run.phase === "end" ? "Last questions" : "Results"}</div></div>`;
+  view.innerHTML = !run ? testStart() : run.phase === "end" ? testEnd() : testResults(); view.scrollTop = 0;
+  return true;
+}
+function testStart(){
+  const n = TS.get("results", []).length;
+  return `
+  <h1 class="title" style="margin-top:0">Prototype test</h1>
+  <p class="muted">6 short tasks, about 8 minutes. The app records whether each task was finished, how long it took, how many taps, and how easy it felt.</p>
+  <div class="section first"><div class="label">Read this to the participant</div>
+    <div class="script">“This is an early prototype, so we're testing the app, not you. Imagine you study in LA and your family lives in Chengdu. Please think out loud as you go. If you get stuck, that's useful for us. You can skip any task.”</div></div>
+  <div class="section"><div class="label">Participant</div>
+    <input class="pid" id="pid" placeholder="P${n + 1}" autocomplete="off">
+    <p class="why">The app is set to 7:15 AM in LA, 11:15 PM in Chengdu, the same for everyone.</p></div>
+  <div class="bottom"><button class="btn block" data-act="teststart">Start test</button>
+    ${n ? `<button class="btn ghost block" data-act="testresults" style="margin-top:8px">See results so far (${n})</button>` : ""}</div>`;
+}
+function testEnd(){
+  return `
+  <h1 class="title" style="margin-top:0">Thanks! Three last questions.</h1>
+  <div class="section first"><div class="label">1 · In one sentence, what is this app for?</div><textarea class="free" id="q1" style="margin-top:8px;min-height:72px"></textarea></div>
+  <div class="section"><div class="label">2 · Would you use it with family or friends in another time zone?</div>
+    <div class="scale five" id="q2">${[1,2,3,4,5].map(n => `<button data-act="q2" data-v="${n}">${n}</button>`).join("")}</div>
+    <div class="ends cap muted"><span>Not at all</span><span>Definitely</span></div></div>
+  <div class="section"><div class="label">3 · What was confusing, or what would you change?</div><textarea class="free" id="q3" style="margin-top:8px;min-height:72px"></textarea></div>
+  <div class="bottom"><button class="btn block" data-act="testfinish">Finish</button></div>`;
+}
+function median(a){ if (!a.length) return "–"; const b = [...a].sort((x, y) => x - y), m = Math.floor(b.length / 2); return b.length % 2 ? b[m] : Math.round((b[m - 1] + b[m]) / 2 * 10) / 10; }
+const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10) / 10 : "–";
+function testResults(){
+  const all = TS.get("results", []);
+  const rows = TASKS.map((t, i) => { const rs = all.map(p => p.tasks[i]).filter(Boolean), ok = rs.filter(r => r.success);
+    return `<tr><td>${i + 1}</td><td>${t.id}</td><td>${ok.length}/${rs.length}</td><td>${median(ok.map(r => r.seconds))}s</td><td>${avg(ok.map(r => r.taps))}</td><td>${avg(rs.map(r => r.ease).filter(v => v != null))}</td></tr>`; }).join("");
+  const held = all.map(p => p.tasks[1]).filter(r => r && r.success);
+  return `
+  <h1 class="title" style="margin-top:0">${run && run.phase === "done" ? "Saved. Thank you!" : "Results"}</h1>
+  <p class="muted">${all.length} participant${all.length === 1 ? "" : "s"} so far.</p>
+  <div class="section first"><div class="label">By task</div>
+    <table class="res"><tr><th>#</th><th>Task</th><th>Done</th><th>Time</th><th>Taps</th><th>Ease /7</th></tr>${rows}</table>
+    ${held.length ? `<p class="why">Reply to Mom: ${held.filter(r => r.held).length} of ${held.length} chose “when she wakes up”.</p>` : ""}</div>
+  <div class="section"><div class="label">What people said it's for</div>
+    ${all.map(p => `<p style="margin-top:8px"><span class="time muted">${esc(p.pid)} · would use ${p.q2 || "–"}/5</span><br>${esc(p.q1 || "–")}${p.q3 ? `<br><span class="cap muted">Confusing: ${esc(p.q3)}</span>` : ""}</p>`).join("") || `<p class="muted" style="margin-top:8px">No answers yet.</p>`}</div>
+  <div class="bottom">
+    <button class="btn block" data-act="testnext">Next participant</button>
+    <div class="chips" style="margin-top:8px"><button class="btn small ghost" data-act="csv">Download CSV</button><button class="btn small ghost" data-act="copy">Copy summary</button><button class="btn small ghost" data-act="clearres">Clear all</button></div>
+  </div>`;
+}
+function csv(){
+  const all = TS.get("results", []), q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+  const lines = [["participant","date","task","success","seconds","taps","ease_1to7","chose_wake","screens","q1_what_for","q2_would_use_1to5","q3_confusing"].join(",")];
+  for (const p of all) for (const r of p.tasks) lines.push([p.pid, p.date, r.task, r.success, r.seconds, r.taps, r.ease, r.held, r.screens, p.q1, p.q2, p.q3].map(q).join(","));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })); a.download = "two-clocks-test-results.csv"; a.click();
+}
+function summary(){
+  const all = TS.get("results", []);
+  return [`Two Clocks prototype test · ${all.length} participants`, ...TASKS.map((t, i) => { const rs = all.map(p => p.tasks[i]).filter(Boolean), ok = rs.filter(r => r.success);
+    return `${i + 1}. ${t.id}: ${ok.length}/${rs.length} done, median ${median(ok.map(r => r.seconds))}s, ease ${avg(rs.map(r => r.ease).filter(v => v != null))}/7`; }),
+    ...all.map(p => `${p.pid}: "${p.q1 || ""}" (would use ${p.q2 || "–"}/5)${p.q3 ? " · confusing: " + p.q3 : ""}`)].join("\n");
+}
+if (TEST){
+  document.getElementById("phone").addEventListener("click", e => {
+    if (run && run.phase === "task" && !e.target.closest("#testbar")) { run.taps++; saveRun(); }
+    const el = e.target.closest("[data-act]"); if (!el) { setTimeout(testCheck, 60); return; }
+    const a = el.dataset.act;
+    if (a === "teststart"){
+      const pid = (document.getElementById("pid").value || document.getElementById("pid").placeholder).trim();
+      store.clear(); const cur = clock(HERE_TZ, new Date()).hf; let d = 7.25 - cur; if (d < -2) d += 24; offsetMs = d * 3600e3; store.set("offset", offsetMs);
+      run = { pid, date: (() => { const d = new Date(), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; })(), results: [], phase: "task" }; startTask(0);
+      location.hash = "intro/1"; render(); return;
+    }
+    if (a === "giveup"){ finishTask(false); return; }
+    if (a === "rate"){ rate(+el.dataset.v); return; }
+    if (a === "q2"){ el.parentElement.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === el)); run.q2 = +el.dataset.v; saveRun(); return; }
+    if (a === "testfinish"){
+      const all = TS.get("results", []); all.push({ pid: run.pid, date: run.date, tasks: run.results, q1: document.getElementById("q1").value.trim(), q2: run.q2 || null, q3: document.getElementById("q3").value.trim() });
+      TS.set("results", all); run.phase = "done"; saveRun(); render(); return;
+    }
+    if (a === "testresults"){ run = { phase: "done" }; render(); return; }
+    if (a === "testnext"){ run = null; saveRun(); location.hash = ""; render(); return; }
+    if (a === "csv"){ csv(); return; }
+    if (a === "copy"){ navigator.clipboard && navigator.clipboard.writeText(summary()).then(() => toast("Summary copied"), () => toast("Couldn't copy")); return; }
+    if (a === "clearres"){ if (confirm("Delete all test results on this device?")){ TS.set("results", []); render(); } return; }
+    setTimeout(testCheck, 60);
+  }, true);
+}
 
 render();
 setInterval(() => { if (!sheet.classList.contains("open") && !(document.activeElement && document.activeElement.matches("textarea"))) render(true); }, 30000);
