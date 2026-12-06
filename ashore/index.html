@@ -4,220 +4,159 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ashore</title>
-<meta name="description" content="A wordless game for a room of people: trade away your body to reach a shore where nobody can hear what it cost, and help each other get there.">
+<meta name="description" content="A game for a room of people: each merfolk gives up one ability to go ashore, and the group helps each other across the sea floor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --ink:#eef2f6; --muted:#9fb0c2; --glass:rgba(8,14,24,.74); --line:rgba(255,255,255,.13);
-  --voice:#f7f3ea; --hands:#d9483b; --sight:#3e7fc9; --walking:#e8b931; --gold:#ffd38a; --pink:#ff8fa3;
+  --ink:#f2f6f9; --muted:#a6b8c8; --glass:rgba(6,20,36,.62); --line:rgba(255,255,255,.16);
+  --hands:#e0503f; --sight:#3d86e0; --tail:#f0c03a; --glow:#bff6ff; --gold:#ffd38a;
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#05080d;color:var(--ink);font:15px/1.45 Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:#06223d;color:var(--ink);font:15px/1.45 Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;overflow:hidden}
 #stage{position:fixed;inset:0}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none}
 .hidden{display:none !important}
-button{font:inherit;font-weight:600;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:10px 18px;cursor:pointer;transition:background .2s,border-color .2s,transform .1s}
-button:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3)}
+button{font:inherit;font-weight:600;color:var(--ink);background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:999px;padding:10px 18px;cursor:pointer;transition:background .2s,border-color .2s,transform .1s}
+button:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.34)}
 button:active{transform:scale(.98)}
 button:disabled{opacity:.45;cursor:default}
-button.primary{background:var(--ink);color:#0a0f16;border-color:var(--ink)}
+button.primary{background:var(--ink);color:#08243d;border-color:var(--ink)}
 button.primary:hover{background:#fff}
-input{font:inherit;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:12px;padding:10px 14px;width:100%}
-input:focus{outline:none;border-color:rgba(255,255,255,.4)}
-kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid rgba(255,255,255,.35);border-bottom-width:2px;border-radius:5px;font:600 12px Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;text-align:center;margin-right:3px}
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
-.serif{font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif}
-.glass{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line)}
-
-/* ---------- title ---------- */
-#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 8vw;background:linear-gradient(90deg,rgba(3,6,12,.82) 0%,rgba(3,6,12,.35) 55%,rgba(3,6,12,0) 100%)}
-#title h1{font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-weight:300;text-transform:uppercase;font-size:clamp(44px,7.5vw,104px);letter-spacing:.22em;margin:0;line-height:.9}
-#title p.lede{font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-size:clamp(18px,2vw,24px);color:#cfd9e4;max-width:560px;margin:18px 0 30px}
-#title .btns{display:flex;gap:10px;flex-wrap:wrap;max-width:620px;margin-top:34px}
-#title .btns button{min-width:96px}
-button.link.corner{position:absolute;right:24px;bottom:18px;margin:0}
-button.link{background:none;border:0;padding:6px 0;margin-top:18px;color:var(--muted);font-weight:500;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+button.link{background:none;border:0;padding:6px 0;color:var(--muted);font-weight:500;font-size:13px;text-decoration:underline;text-underline-offset:3px}
 button.link:hover{background:none;color:var(--ink)}
+input,select{font:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:12px;padding:10px 14px;width:100%}
+select option{color:#000}
+input:focus{outline:none;border-color:rgba(255,255,255,.45)}
+kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid rgba(255,255,255,.4);border-bottom-width:2px;border-radius:5px;font:600 12px Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;text-align:center;margin-right:3px}
+.glass{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
 
-/* ---------- cards / modal ---------- */
-.card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 32px));border-radius:20px;padding:28px 30px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
-.card h2{font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-weight:600;font-size:26px;margin:0 0 4px}
-.card p{color:#c9d4df;margin:8px 0}
+/* title */
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 8vw;background:linear-gradient(90deg,rgba(2,14,30,.7) 0%,rgba(2,14,30,.2) 55%,rgba(2,14,30,0) 100%)}
+#title h1{font-weight:300;text-transform:uppercase;font-size:clamp(44px,7.5vw,104px);letter-spacing:.22em;margin:0;line-height:.9}
+#title .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:34px}
+#title .btns button{min-width:96px}
+#btnWatch{position:absolute;right:24px;bottom:18px}
+
+/* cards */
+.card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 32px));border-radius:20px;padding:26px 28px}
+.card h2{font-weight:600;font-size:24px;margin:0 0 12px}
 .card .row{display:flex;gap:10px;margin-top:14px}
-.err{color:#ff9a8a;font-size:13px;min-height:18px;margin-top:8px}
+.err{color:#ffb0a2;font-size:13px;min-height:18px;margin-top:8px}
 
-/* ---------- how to play (Overcooked-style) ---------- */
-#howto{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(3,6,10,.55);padding:16px;overflow:auto}
-#howto .sheet{width:min(940px,100%);border-radius:22px;padding:26px 30px 22px;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center}
-#howto .art{aspect-ratio:4/3;border-radius:16px;background:radial-gradient(ellipse at 50% 30%,#13284a,#060c18);overflow:hidden;display:flex;align-items:center;justify-content:center}
-#howto .art svg{width:100%;height:100%}
+/* how to play */
+#howto{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,12,24,.5);padding:16px;overflow:auto;z-index:20}
+#howto .sheet{width:min(920px,100%);border-radius:22px;padding:24px 28px 20px;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center;margin:auto}
+#howto .art{aspect-ratio:4/3;border-radius:16px;overflow:hidden}
+#howto .art svg{width:100%;height:100%;display:block}
 #howto .step{font-size:12px;letter-spacing:.18em;color:var(--muted);font-weight:700}
-#howto h2{font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-weight:600;font-size:30px;margin:8px 0 14px;line-height:1.15;letter-spacing:-.01em}
-#howto .txt{font-size:15px;color:#dbe3ec;line-height:1.7}
+#howto h2{font-weight:600;font-size:28px;margin:8px 0 14px;line-height:1.15}
+#howto .txt{font-size:15px;color:#e1eaf1;line-height:1.75}
 #howto .txt b{color:#fff}
 #howto .nav{display:flex;align-items:center;gap:10px;margin-top:22px}
 #howto .dots{display:flex;gap:6px;flex:1}
-#howto .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.2)}
+#howto .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22)}
 #howto .dots i.on{background:#fff}
-.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;font-size:15px;color:#dbe3ec}
-.keys kbd{font-size:13px;padding:3px 8px}
-@media (max-width:760px){ #howto .sheet{grid-template-columns:1fr} #howto h2{font-size:26px} }
-@media (max-height:600px){ #howto .sheet{padding:16px 20px;gap:18px;margin:auto} #howto .art{aspect-ratio:auto;height:min(52vh,320px)} #howto h2{font-size:24px} #howto .txt{font-size:15px} #howto .nav{margin-top:12px} }
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;font-size:15px}
+@media (max-width:760px){ #howto .sheet{grid-template-columns:1fr} #howto h2{font-size:24px} }
+@media (max-height:620px){ #howto .art{aspect-ratio:auto;height:min(46vh,300px)} #howto .sheet{padding:16px 20px;gap:16px} }
 
-/* ---------- lobby ---------- */
+/* lobby */
 #lobby{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
-#lobby .box{width:min(560px,100%);border-radius:22px;padding:26px 30px}
+#lobby .box{width:min(520px,100%);border-radius:22px;padding:26px 28px}
 .plist{display:flex;flex-direction:column;gap:8px;margin:16px 0}
-.pl{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.06)}
+.pl{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.07)}
 .pl .nm{flex:1;font-weight:600}
-.pl .ok{color:#9ff0b8;font-weight:700}
+.pl .ok{color:#a6f3c2;font-weight:700}
 .pl .wait{color:var(--muted);font-size:13px}
 
-/* ---------- big screen ---------- */
+/* big screen */
 #big{position:fixed;inset:0;pointer-events:none}
-#bigLobby{position:absolute;inset:0;display:grid;grid-template-columns:1fr 420px;gap:0;pointer-events:auto}
-#bigLobby .left{padding:6vh 5vw;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(90deg,rgba(3,6,12,.86),rgba(3,6,12,.2))}
-#bigLobby h1{font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-weight:300;text-transform:uppercase;letter-spacing:.22em;font-size:clamp(36px,5vw,72px);margin:0;line-height:.9}
-#bigLobby .join{font-size:16px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:28px 0 4px}
-#bigLobby .url{font-size:22px;color:var(--gold);word-break:break-all;margin-bottom:18px}
-#bigLobby .code{font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-weight:700;font-size:clamp(60px,9vw,130px);letter-spacing:.12em;margin:8px 0 0}
+#bigLobby{position:absolute;inset:0;display:grid;grid-template-columns:1fr 400px;pointer-events:auto}
+#bigLobby .left{padding:6vh 5vw;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(90deg,rgba(2,14,30,.8),rgba(2,14,30,.15))}
+#bigLobby h1{font-weight:300;text-transform:uppercase;letter-spacing:.22em;font-size:clamp(36px,5vw,72px);margin:0;line-height:.9}
+#bigLobby .lbl{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:30px 0 4px}
+#bigLobby .url{font-size:22px;color:var(--gold);word-break:break-all}
+#bigLobby .code{font-weight:700;font-size:clamp(60px,9vw,130px);letter-spacing:.12em;line-height:1}
 #bigLobby .right{padding:28px;display:flex;flex-direction:column;border-left:1px solid var(--line)}
 #bigLobby .right h3{margin:0 0 4px;font-size:13px;letter-spacing:.14em;color:var(--muted)}
-#bigLobby .opts{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
-#bigLobby .opts button{padding:6px 12px;font-size:13px}
-#bigLobby .opts button.on{background:var(--ink);color:#0a0f16}
-#bigHowto{margin-top:auto;font-size:14px;color:#cfd9e4;line-height:1.6;border-top:1px solid var(--line);padding-top:14px;min-height:120px}
-#bigHowto b{display:block;font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-size:24px;font-weight:500;color:#fff;margin-bottom:2px}
+.opts{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
+.opts button{padding:6px 12px;font-size:13px}
+.opts button.on{background:var(--ink);color:#08243d}
 #bigGame{position:absolute;inset:0}
-#roster{position:absolute;right:16px;top:16px;width:300px;border-radius:16px;padding:12px 14px;pointer-events:auto}
-#roster .r{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
-#roster .r:last-child{border-bottom:0}
-#roster .r .nm{flex:1;font-weight:700}
-#roster .r .mini{display:flex;gap:3px}
-#roster .r .mini i{width:8px;height:8px;border-radius:50%}
-#roster .r .st{color:var(--muted);font-size:12px;min-width:70px;text-align:right}
-#bigCode{position:absolute;left:16px;top:16px;font-size:14px;color:var(--muted)}
+#bigCode{position:absolute;left:18px;top:16px;font-size:14px;color:var(--muted)}
 #bigCode b{color:var(--ink);letter-spacing:.1em}
+#bigTimer{position:absolute;top:14px;left:50%;transform:translateX(-50%);border-radius:999px;padding:8px 18px;font-weight:600}
+#track{position:absolute;left:4vw;right:4vw;bottom:22px;height:64px}
+#track .line{position:absolute;left:0;right:0;top:40px;height:3px;background:rgba(255,255,255,.25);border-radius:3px}
+#track .z{position:absolute;top:50px;font-size:11px;letter-spacing:.12em;color:var(--muted);transform:translateX(-50%);white-space:nowrap}
+#track .p{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;transition:left .3s linear}
+#track .p .n{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(6,20,36,.7);white-space:nowrap}
+#track .p .d{width:12px;height:12px;border-radius:50%;border:2px solid #fff}
 
-/* ---------- HUD ---------- */
+/* HUD */
 #hud{position:fixed;inset:0;pointer-events:none}
-#tide{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2}
-#tidePill{border-radius:999px;padding:7px 16px;font-weight:600;font-size:14px;white-space:nowrap}
-#tidePill.low{background:rgba(232,185,49,.94);color:#1a1405;border-color:transparent}
-#tidePill.dawn{background:rgba(255,190,140,.94);color:#2a1406}
-#dawnBar{width:220px;height:3px;background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden}
-#dawnBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6c86c9,#ffb37a)}
-#toast{position:absolute;top:76px;left:50%;transform:translateX(-50%);font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-size:18px;font-weight:500;text-shadow:0 2px 12px rgba(0,0,0,.85);text-align:center;width:min(760px,90vw);transition:opacity .6s}
-#bottom{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:min(620px,calc(100vw - 280px))}
-#tip{font-size:15px;text-align:center;color:#dfe7ef;text-shadow:0 2px 10px rgba(0,0,0,.9);transition:opacity .4s;min-height:20px}
+#top{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+#timer{border-radius:999px;padding:7px 16px;font-weight:600;font-size:14px;white-space:nowrap}
+#timer.late{background:rgba(255,190,140,.95);color:#2a1406}
+#zoneName{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--glow);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#toast{position:absolute;top:84px;left:50%;transform:translateX(-50%);font-size:18px;font-weight:500;text-shadow:0 2px 12px rgba(0,0,0,.8);text-align:center;width:min(760px,90vw);transition:opacity .6s}
+#bottom{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:min(640px,calc(100vw - 200px))}
+@media (max-width:700px){ #top{top:58px} }
+#tip{font-size:15px;text-align:center;color:#e6eef4;text-shadow:0 2px 10px rgba(0,0,0,.85);min-height:20px}
 #tip.new{color:#fff} #tip b{color:var(--gold)}
-#me{position:absolute;left:18px;bottom:18px;border-radius:999px;padding:8px 10px;display:flex;align-items:center;gap:10px}
-#me .rbs{display:flex;gap:4px}
-.rb{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08)}
-.rb.lost{opacity:.28;text-decoration:line-through}
-#me .mic{display:flex;align-items:center;padding:0 4px}
-#me .mic i{width:10px;height:10px;border-radius:50%;background:#4a5a6a;transition:transform .08s,background .2s}
 #prompt{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #prompt:empty{display:none}
 #prompt .p{border-radius:999px;padding:8px 14px;font-size:14px;white-space:nowrap}
 #prompt .p.hot{border-color:var(--gold);box-shadow:0 0 24px rgba(255,211,138,.35)}
+#me{position:absolute;left:18px;top:16px;border-radius:999px;padding:8px 10px;display:flex;align-items:center;gap:8px}
+.rb{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.09)}
+.rb.lost{opacity:.3;text-decoration:line-through}
+#meMic i{width:10px;height:10px;border-radius:50%;background:#4a5a6a;display:block;transition:transform .08s,background .2s}
 #help{position:absolute;right:18px;bottom:22px;color:var(--muted);font-size:12px}
-body.choosing #bottom,body.choosing #toast,body.choosing #help,body.choosing #tags{visibility:hidden}
-body.endview #tags,body.endview .label3d{display:none!important}
-.bubble{position:absolute;transform:translate(-50%,-100%);background:rgba(255,248,235,.95);color:#2a1d0c;font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-size:14px;font-weight:500;padding:6px 14px;border-radius:14px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none}
-.bubble:after{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:7px solid transparent;border-top-color:rgba(255,248,235,.95);border-bottom:0}
-.tag{position:absolute;transform:translate(-50%,-100%);font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(8,14,24,.7);border:1px solid var(--line);white-space:nowrap;pointer-events:none}
-.tag.me{background:rgba(255,255,255,.9);color:#0a0f16}
-.tag.talk{box-shadow:0 0 0 2px rgba(159,196,255,.8)}
-.label3d{position:absolute;transform:translate(-50%,-50%);font-size:12px;letter-spacing:.2em;color:rgba(255,255,255,.6);font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.8);pointer-events:none}
+#tags{position:fixed;inset:0;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(6,20,36,.6);white-space:nowrap}
+.tag.talk{box-shadow:0 0 0 2px var(--glow)}
+.altar{position:absolute;transform:translate(-50%,-100%);text-align:center;font-size:12px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.altar .k{font-size:11px;letter-spacing:.16em;opacity:.85}
 
-/* ---------- choice ---------- */
-#choice{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:6vh;background:radial-gradient(ellipse at 50% 40%,rgba(30,90,70,.15),rgba(2,6,10,.75) 70%)}
-#choice h2{font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-weight:600;font-size:clamp(24px,2.6vw,34px);margin:0;text-align:center}
-#choice p.sub{color:#c9d4df;margin:8px 0 22px;text-align:center}
-#choice .opts{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;padding:0 16px}
-.opt{width:200px;text-align:left;border-radius:16px;padding:16px 18px;background:var(--glass);border:1px solid var(--line)}
-.opt:hover{border-color:var(--c)}
-.opt .k{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;margin-bottom:6px}
-.opt .d{font-weight:400;font-size:13px;color:#c9d4df;line-height:1.45}
-.opt .lose{font-weight:400;font-size:12px;color:var(--muted);margin-top:8px}
-#choice .back{margin-top:16px}
+/* endings */
+#ending{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,12,24,.35)}
+#ending .box{width:min(560px,100%);border-radius:22px;padding:28px}
+#ending h2{font-weight:600;font-size:30px;margin:0 0 6px}
+#ending .sub{color:#d6e2ec;margin:0 0 14px}
+#ending ul{margin:0;padding-left:18px;color:#e1eaf1;line-height:1.8}
+#ending .btns{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+#bigEnd{position:fixed;inset:0;display:grid;grid-template-columns:1.3fr 1fr;gap:24px;padding:4vh 4vw;background:rgba(2,14,30,.78);pointer-events:auto}
+#bigEnd h2{font-weight:600;font-size:34px;margin:0 0 6px}
+#bigEnd .sub{color:var(--muted);margin-bottom:12px}
+#net{width:100%;height:auto;border-radius:16px;background:rgba(255,255,255,.04)}
+#bigCards{display:flex;flex-direction:column;gap:10px;overflow:auto}
+.pc{border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.06)}
+.pc .h{display:flex;align-items:center;gap:8px;font-weight:700}
+.pc .s{color:var(--muted);font-size:13px;margin-top:4px}
 
-/* ---------- endings ---------- */
-#ending{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(3,6,10,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
-#ending .box{width:min(640px,100%);max-height:92vh;overflow:auto;border-radius:20px;padding:30px 32px}
-#ending h2{font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-weight:600;font-size:30px;margin:0}
-#ending .msg{font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-size:17px;color:var(--gold);margin:6px 0 18px}
-#ending ol{list-style:none;padding:0;margin:0 0 18px;border-left:1px solid var(--line)}
-#ending li{padding:4px 0 4px 16px;position:relative;color:#d6dee7;font-size:14px}
-#ending li:before{content:"";position:absolute;left:-4px;top:11px;width:7px;height:7px;border-radius:50%;background:var(--muted)}
-#ending li b{color:var(--muted);font-weight:600;font-size:12px;margin-right:8px}
-#ending .room{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 22px}
-#ending .room div{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px}
-#ending .room strong{display:block;font-size:24px}
-#ending .room span{font-size:12px;color:var(--muted)}
-#ending .btns{display:flex;gap:10px;flex-wrap:wrap}
-#ending .note{color:var(--muted);font-size:13px;margin:0 0 14px}
-
-#bigEnd{position:fixed;inset:0;display:grid;grid-template-columns:1fr 380px;background:rgba(3,6,10,.86);pointer-events:auto}
-#bigEnd .graph{padding:28px 20px 28px 36px;display:flex;flex-direction:column}
-#bigEnd h2{font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-weight:600;font-size:34px;margin:0}
-#bigEnd .sub{color:var(--muted);margin:2px 0 10px}
-#bigEnd svg{flex:1;width:100%}
-#bigEnd .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:#cfd9e4}
-#bigEnd .legend span{display:flex;align-items:center;gap:6px}
-#bigEnd .cards{padding:28px 24px;overflow:auto;border-left:1px solid var(--line)}
-#bigEnd .pc{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);margin-bottom:10px}
-#bigEnd .pc .n{font-weight:700;display:flex;justify-content:space-between}
-#bigEnd .pc .n span{font-weight:600;font-size:12px;color:var(--muted)}
-#bigEnd .pc .m{font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-size:15px;color:var(--gold);margin:4px 0}
-#bigEnd .pc .h{font-size:12px;color:#c9d4df}
-
-/* ---------- experiment panel ---------- */
-#panel{position:fixed;top:0;right:0;bottom:0;width:360px;overflow-y:auto;padding:20px 20px 40px;pointer-events:auto;border-width:0 0 0 1px}
-#panel h3{font-family:Gotham,"Gotham SSm",Montserrat,system-ui,sans-serif;font-weight:500;font-size:30px;margin:0}
-#panel .q{color:var(--muted);font-size:13px;margin:4px 0 14px}
-#panel h4{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px}
-#panel .row{margin:12px 0}
-#panel .row .top{display:flex;justify-content:space-between;font-weight:600;font-size:14px}
-#panel .row small{display:block;color:var(--muted);font-size:12px}
-#panel output{color:var(--muted);font-weight:400}
-#panel input[type=range]{width:100%;accent-color:#eef2f6;padding:0;border:0;background:none}
-#panel .chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;font-weight:600;margin:10px 0}
-#panel .chk input{width:auto;margin-top:3px;accent-color:#eef2f6}
-#panel select{width:100%;font:inherit;background:rgba(255,255,255,.08);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px}
-#panel .btns{display:flex;flex-wrap:wrap;gap:6px}
-#panel .btns button{padding:7px 12px;font-size:13px}
-#panel button.on{background:var(--ink);color:#0a0f16}
-#panel .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
-#panel .stats div{background:rgba(255,255,255,.06);border-radius:10px;padding:8px}
-#panel .stats strong{display:block;font-size:20px}
-#panel .stats span{font-size:11px;color:var(--muted)}
-#panel .stats .key{background:var(--ink);color:#0a0f16}
-#panel .stats .key span{color:#333}
-#panel .preset{display:block;width:100%;text-align:left;border-radius:12px;margin-bottom:6px;font-weight:400;font-size:13px}
-#panel .preset b{font-weight:700}
-#panel table{width:100%;border-collapse:collapse;font-size:12px}
-#panel td,#panel th{padding:5px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-#panel th{color:var(--muted);font-weight:600}
-#panel td.big{font-weight:700;font-size:14px}
-#panel details{margin-top:14px;font-size:13px;color:#c9d4df} #panel summary{cursor:pointer;font-weight:600}
-#watchHelp{position:fixed;left:18px;top:14px;color:var(--muted);font-size:12px;line-height:1.8;pointer-events:none}
-#follow{position:fixed;left:18px;top:44px;border-radius:14px;padding:12px 14px;max-width:360px;pointer-events:auto}
-#follow .rbs{display:flex;gap:6px;margin:6px 0}
-@media (max-width: 760px){
-  #panel{width:100%;top:auto;height:52vh;border-width:1px 0 0 0}
-  #me{bottom:auto;top:62px} #bottom{width:calc(100vw - 32px)}
-  #help,#roster{display:none}
-  #bigLobby{grid-template-columns:1fr}
-}
+/* experiment */
+#watchUI{position:fixed;left:16px;top:16px;bottom:16px;width:340px;border-radius:18px;padding:18px;overflow:auto;pointer-events:auto}
+#watchUI h3{margin:0 0 2px;font-size:20px;font-weight:600}
+#watchUI .hyp{color:var(--muted);font-size:13px;margin:4px 0 12px}
+#watchUI label{display:flex;justify-content:space-between;font-size:13px;margin:12px 0 4px;color:#d6e2ec}
+#watchUI input[type=range]{padding:0;width:100%;accent-color:#bff6ff}
+#watchUI .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#watchUI .btnrow button{padding:7px 12px;font-size:13px}
+#res{margin-top:14px;font-size:13px}
+#res table{width:100%;border-collapse:collapse}
+#res td,#res th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
+#res .bar{height:6px;border-radius:3px;background:var(--glow)}
+#live{margin-top:10px;font-size:13px;color:#d6e2ec}
 </style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 </head>
 <body>
 <div id="stage"></div>
+<div id="tags"></div>
 
-<!-- ======================= title ======================= -->
 <div id="title">
   <h1>Ashore</h1>
   <div class="btns">
@@ -225,19 +164,17 @@ body.endview #tags,body.endview .label3d{display:none!important}
     <button id="btnHost">Host</button>
     <button id="btnSolo">Solo</button>
   </div>
-  <button class="link corner" id="btnWatch">Experiment</button>
+  <button class="link" id="btnWatch">Experiment</button>
 </div>
 
-<!-- ======================= join ======================= -->
 <div id="joinCard" class="card glass hidden">
   <h2>Join a room</h2>
-  <input id="joinName" placeholder="Your name" maxlength="14" autocomplete="off" style="margin-top:14px">
-  <input id="joinCode" placeholder="CODE" maxlength="4" autocomplete="off" style="margin-top:10px;text-transform:uppercase;letter-spacing:.3em;font-weight:700;font-size:20px">
+  <input id="joinName" placeholder="Your name" maxlength="14" autocomplete="off">
+  <input id="joinCode" placeholder="CODE" maxlength="4" autocomplete="off" style="margin-top:10px;text-transform:uppercase;letter-spacing:.3em;font-weight:700">
   <div class="err" id="joinErr"></div>
   <div class="row"><button class="primary" id="btnJoinGo">Join</button><button id="btnJoinBack">Back</button></div>
 </div>
 
-<!-- ======================= how to play ======================= -->
 <div id="howto" class="hidden">
   <div class="sheet glass">
     <div class="art" id="howArt"></div>
@@ -245,147 +182,89 @@ body.endview #tags,body.endview .label3d{display:none!important}
       <div class="step" id="howStep"></div>
       <h2 id="howTitle"></h2>
       <div class="txt" id="howText"></div>
-      <div class="nav">
-        <div class="dots" id="howDots"></div>
-        <button id="howBack">Back</button>
-        <button class="primary" id="howNext">Next</button>
-      </div>
+      <div class="nav"><div class="dots" id="howDots"></div><button id="howBack">Back</button><button class="primary" id="howNext">Next</button></div>
     </div>
   </div>
 </div>
 
-<!-- ======================= player lobby ======================= -->
 <div id="lobby" class="hidden">
   <div class="box glass">
-    <h2 class="serif" style="font-weight:600;font-size:26px;margin:0">Waiting…</h2>
-    <p style="color:var(--muted);margin:4px 0" id="lobbyNote">The big screen starts the night.</p>
+    <h2 style="font-weight:600;font-size:26px;margin:0">Waiting…</h2>
+    <p style="color:var(--muted);margin:4px 0" id="lobbyNote">The big screen starts the game.</p>
     <div class="plist" id="lobbyList"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button id="lobbyHow">How to play</button><button id="lobbyMic">Test mic</button></div>
     <div class="err" id="lobbyErr"></div>
   </div>
 </div>
 
-<!-- ======================= big screen ======================= -->
 <div id="big" class="hidden">
   <div id="bigLobby">
     <div class="left">
       <h1>Ashore</h1>
-      <div class="join">Join at</div>
+      <div class="lbl">Join at</div>
       <div class="url" id="bigUrl"></div>
+      <div class="lbl">Code</div>
       <div class="code" id="bigCodeBig">····</div>
       <div class="err" id="bigErr"></div>
     </div>
     <div class="right glass">
       <h3>PLAYERS</h3>
-      <div class="plist" id="bigList"><div class="pl"><span class="wait">Nobody has joined yet.</span></div></div>
-      <h3>NIGHT</h3>
-      <div class="opts" id="bigLen"><button data-n="1">3 min</button><button data-n="2" class="on">6 min</button><button data-n="3">9 min</button></div>
-      <button class="primary" id="bigStart" disabled>Start</button>
+      <div class="plist" id="bigList"></div>
+      <h3>TIME</h3>
+      <div class="opts" id="bigLen"><button data-n="240">4 min</button><button data-n="360" class="on">6 min</button><button data-n="480">8 min</button></div>
+      <h3>MERFOLK IN ALL (bots fill the rest)</h3>
+      <div class="opts" id="bigSize"><button data-n="4">4</button><button data-n="6" class="on">6</button><button data-n="8">8</button></div>
+      <button class="primary" id="bigStart" disabled style="margin-top:auto">Start</button>
     </div>
   </div>
   <div id="bigGame" class="hidden">
     <div id="bigCode"></div>
-    <div id="roster" class="glass"></div>
+    <div id="bigTimer" class="glass"></div>
+    <div id="track"><div class="line"></div></div>
   </div>
 </div>
 <div id="bigEnd" class="hidden">
-  <div class="graph">
-    <h2 id="bigEndTitle">Dawn</h2>
+  <div>
+    <h2 id="bigEndTitle"></h2>
     <div class="sub" id="bigEndSub"></div>
-    <svg id="net" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet"></svg>
-    <div class="legend">
-      <span><i class="dot" style="background:#fff"></i>held a hand</span>
-      <span><i class="dot" style="background:var(--hands)"></i><i class="dot" style="background:var(--sight)"></i><i class="dot" style="background:var(--walking)"></i>gave a ribbon</span>
-      <span><i class="dot" style="background:var(--gold)"></i>understood</span>
-      <span><i class="dot" style="background:#5a6878"></i>sea foam</span>
-    </div>
-    <div style="margin-top:14px;display:flex;gap:10px"><button class="primary" id="bigAgain">Another night</button><button id="bigMenu">Menu</button></div>
+    <svg id="net" viewBox="0 0 1000 520"></svg>
+    <div style="display:flex;gap:10px;margin-top:14px"><button class="primary" id="bigAgain">Play again</button><button id="bigMenu">Menu</button></div>
   </div>
-  <div class="cards" id="bigCards"></div>
+  <div id="bigCards"></div>
 </div>
 
-<!-- ======================= player HUD ======================= -->
 <div id="hud" class="hidden">
-  <div id="tide"><div id="tidePill" class="glass">The Deep</div><div id="dawnBar"><i></i></div></div>
+  <div id="top"><div id="timer" class="glass"></div><div id="zoneName"></div></div>
   <div id="toast"></div>
-  <div id="me" class="glass"><div class="rbs" id="meRibs"></div><span class="mic" id="meMic"><i></i></span></div>
+  <div id="me" class="glass"><span id="meRibs" style="display:flex;gap:4px"></span><span id="meMic"><i></i></span></div>
   <div id="bottom"><div id="tip"></div><div id="prompt"></div></div>
   <div id="help"><kbd>H</kbd> controls</div>
 </div>
-<div id="tags"></div>
 
-<!-- ======================= the Witch's choice ======================= -->
-<div id="choice" class="hidden">
-  <h2>Keep one.</h2>
-  <p class="sub" id="choiceSub">The Sea Witch takes the other two.</p>
-  <div class="opts">
-    <button class="opt" data-keep="hands" style="--c:var(--hands)"><div class="k"><i class="dot" style="background:var(--hands)"></i>Hands <kbd>1</kbd></div><div class="d">Hold hands, give ribbons.</div><div class="lose">Dark. Someone must lead you.</div></button>
-    <button class="opt" data-keep="sight" style="--c:var(--sight)"><div class="k"><i class="dot" style="background:var(--sight)"></i>Sight <kbd>2</kbd></div><div class="d">See who needs help.</div><div class="lose">Someone must lead you.</div></button>
-    <button class="opt" data-keep="walking" style="--c:var(--walking)"><div class="k"><i class="dot" style="background:var(--walking)"></i>Walking <kbd>3</kbd></div><div class="d">Move, lead others.</div><div class="lose">You walk in the dark.</div></button>
-  </div>
-  <button class="back link" id="btnNotYet">Not yet</button>
-</div>
-
-<!-- ======================= endings ======================= -->
 <div id="ending" class="hidden">
   <div class="box glass">
     <h2 id="endTitle"></h2>
-    <div class="msg" id="endMsg"></div>
-    <ol id="endStory"></ol>
-    <div class="room" id="endRoom"></div>
-    <p class="note" id="endNote"></p>
+    <p class="sub" id="endSub"></p>
+    <ul id="endList"></ul>
     <div class="btns" id="endBtns"></div>
   </div>
 </div>
 
-<!-- ======================= experiment ======================= -->
-<div id="watchUI" class="hidden">
-  <div id="watchHelp">Drag: turn · Scroll: zoom · WASD: move · Click a merfolk: see only what she sees · Space: pause · Esc: menu</div>
-  <div id="follow" class="glass hidden"></div>
-  <div id="panel" class="glass">
-    <h3>Ashore</h3>
-    <div class="q">How many people have to give things up for the most people to be understood? Does that change when the Land Dwellers are busier?</div>
-    <div class="stats" id="wStats"></div>
-    <h4>Run</h4>
-    <div class="btns"><button id="wPause">Pause</button><button id="wReset">Reset</button><button id="wReplay">Replay same night</button></div>
-    <div class="btns" style="margin-top:6px" id="wSpeed"><button data-s="1" class="on">1×</button><button data-s="2">2×</button><button data-s="4">4×</button><button data-s="8">8×</button></div>
-    <h4>Change while it runs</h4>
-    <div class="row"><div class="top">How many givers <output id="oGivers"></output></div><small>Givers hand a ribbon to anyone nearby who has lost it, even if that means they can’t cross.</small><input type="range" id="sGivers" min="0" max="30" step="1"></div>
-    <div class="row"><div class="top">How many Land Dwellers <output id="oDwellers"></output></div><input type="range" id="sDwellers" min="1" max="8" step="1"></div>
-    <div class="row"><div class="top">How busy they are <output id="oBusy"></output></div><small>Busier = longer between the moments they turn around. A crowd makes them turn sooner.</small><input type="range" id="sBusy" min="0" max="100" step="5"></div>
-    <div class="row"><div class="top">Low tides before dawn <output id="oTides"></output></div><small>Borders open only at low tide, one border per tide.</small><input type="range" id="sTides" min="1" max="8" step="1"></div>
-    <label class="chk"><input type="checkbox" id="cKinder"><span>Being helped makes you kinder</span></label>
-    <label class="chk"><input type="checkbox" id="cRips"><span>Rip currents in the Shallows at low tide</span></label>
-    <h4>Assumptions you can test</h4>
-    <label class="chk"><input type="checkbox" id="cFar"><span>Land Dwellers stand far up the shore</span></label>
-    <div class="row"><div class="top">At the Shore, merfolk keep</div><select id="sKeep"><option value="random">one ability at random</option><option value="hands">Hands</option><option value="sight">Sight</option><option value="walking">Walking</option></select></div>
-    <h4>Three nights to compare</h4>
-    <button class="preset" data-p='{"givers":0,"busy":0.6,"far":false}'><b>A · Nobody gives.</b> Everyone tries to get there alone.</button>
-    <button class="preset" data-p='{"givers":20,"busy":0.6,"far":false}'><b>B · Most people give.</b> Twenty of thirty will give.</button>
-    <button class="preset" data-p='{"givers":20,"busy":0.6,"far":true}'><b>C · Most give, shore far away.</b> You have to walk to be noticed.</button>
-    <button id="wBatch" style="margin-top:6px">Run 20 nights instantly</button>
-    <div id="wHistWrap" class="hidden"><h4>Results so far</h4><table><thead><tr><th>Settings</th><th>Underst.</th><th>Shore</th><th>Gifts</th></tr></thead><tbody id="wHist"></tbody></table></div>
-    <details><summary>The rules in this model</summary>
-      <ul>
-        <li>30 merfolk start in the Deep Sea with four ribbons: Voice, Hands, Sight, Walking.</li>
-        <li>Borders open only at low tide, one border per tide. The Shallows cost Voice. The Shore costs two more: you need three left, and you keep one.</li>
-        <li>Without Walking you move only while someone who can walk is next to you. Without Sight you drift. Without Hands you can’t give.</li>
-        <li>A giver with Hands and Sight walks to anyone within 8 m missing a ribbon she has (18 m if they raise a hand), and gives it.</li>
-        <li>At low tide two rip currents pull back toward the sea. Alone you are pulled back; holding hands, the pull is shared.</li>
-        <li>Land Dwellers face their dinner. A crowd around one makes them turn sooner. When they turn, they notice the closest merfolk within 12 m. Ten seconds of attention and she is understood.</li>
-        <li>Nobody goes back. At dawn, everyone not understood becomes sea foam.</li>
-      </ul>
-    </details>
-    <p style="margin-top:16px"><button id="wMenu">Menu</button></p>
-  </div>
+<div id="watchUI" class="glass hidden">
+  <h3>Experiment</h3>
+  <div class="hyp">Hypothesis: a group that gives up <b>different</b> abilities gets ashore more often, and faster, than a group that gives up the same one.</div>
+  <label>Merfolk <span id="oPlayers"></span></label><input type="range" id="sPlayers" min="2" max="10" step="1">
+  <label>What they give up</label>
+  <select id="sMix"><option value="diverse">Different things (they talk it over)</option><option value="random">Each picks at random</option><option value="hands">Everyone gives up Hands</option><option value="sight">Everyone gives up Sight</option><option value="tail">Everyone gives up Tail</option></select>
+  <label>Strength of the current <span id="oCurrent"></span></label><input type="range" id="sCurrent" min="0" max="1.5" step="0.1">
+  <label>Jellyfish <span id="oJellies"></span></label><input type="range" id="sJellies" min="0" max="50" step="2">
+  <label>Time until sunrise <span id="oTime"></span></label><input type="range" id="sTime" min="120" max="600" step="30">
+  <div class="btnrow"><button class="primary" id="wRun">Watch one</button><button id="wFast">×4</button><button id="wBatch">Run 30 in a row</button><button id="wCompare">Compare all five</button></div>
+  <div id="live"></div>
+  <div id="res"></div>
+  <div class="btnrow"><button class="link" id="wMenu">Back to menu</button></div>
 </div>
 
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-} }
-</script>
 <script type="module" src="./game.js"></script>
 </body>
 </html>

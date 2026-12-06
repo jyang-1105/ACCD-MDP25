@@ -1,408 +1,418 @@
-// ===== Ashore — the rules (no rendering, no networking) =====
-// World: x runs from the Deep Sea (0) to the Shore (100); z is the width of the room (0..40).
-// Some merfolk can be played by people ("humans"); the rest follow the model's rules.
-export const WORLD = { W: 100, D: 40, B1: 50, B2: 72, LD_X: 83 };
-export const RIB = ['voice', 'hands', 'sight', 'walking'];
+// Ashore — the rules (no rendering, no networking).
+// Everyone starts as a whole merfolk. In the Sea Witch's cave each gives up ONE ability
+// (Hands, Sight or Tail) to earn the chance to go ashore; Voice is kept. Then the group crosses
+// the sea floor together — Trench, Current, Clam Gate, Jellyfish — and climbs out onto the shore.
+// x runs along the course (0 = the cave, 150 = the beach); z is across (0..24).
 
-export const DEFAULTS = {
-  merfolk: 30,       // how many merfolk
-  givers: 6,         // how many of the AI merfolk are givers
-  dwellers: 3,       // how many Land Dwellers
-  busy: 0.6,         // 0 = always turning around, 1 = almost never
-  tides: 3,          // how many low tides before dawn
-  kinder: true,      // being helped makes you more likely to help
-  far: false,        // Land Dwellers stand far up the shore instead of near the water
-  keep: 'random',    // which ability AI merfolk keep when they pay two at the Shore
-  rips: true,        // rip currents in the Shallows at low tide
-  night: 1,          // stretch the night (1 = 3 minutes; 2 = 6 minutes)
-};
-
-export const CONST = {
-  DT: 0.1,
-  START: 15,         // the Deep: nobody can cross yet
-  NIGHT: 165,        // time shared by all tides (times p.night)
-  LOW: 10,           // a low tide lasts this long (times p.night)
-  GRACE: 10,         // time after the last low tide before dawn
-  SPEED: 4,
-  SIGHT_R: 8,        // how far a merfolk with Sight can see
-  REACH: 1.6,        // close enough to touch, lead or gift
-  NOTICE_R: 12,      // how close a Land Dweller has to be to notice you
-  UNDERSTAND: 10,    // seconds of attention needed
-  KIND_P: 0.5,       // chance a helped merfolk becomes a giver
-  CROWD_R: 3.5,      // merfolk this close to a Land Dweller count as "gathered around"
-  RIP: 5,            // strength of a rip current (m/s back toward the sea)
-  SIGNAL_R: 18,      // a raised hand is seen this far away
-};
-
-// the larp's message cards
-export const MESSAGES = [
-  'I saved you once.', 'I gave up my home to be here.', 'I miss the sea.', 'Please remember my name.',
-  'I am not who you think I am.', 'I was here before you noticed me.', "I don't want to go back.",
-  "I can't explain why I came.", "Don't leave me alone.", 'I used to be able to sing.', "I'm tired.",
-  'Thank you for seeing me.', 'I came for you.', 'It hurts to stand here.',
+export const ABIL = ['hands', 'sight', 'tail'];
+export const LANE = { Z0: 1, Z1: 23, ZC: 12 };
+export const ZONES = [
+  { key: 'cave',   name: 'The Witch’s Cave', x0: 0,   x1: 16 },
+  { key: 'trench', name: 'The Dark Trench',  x0: 16,  x1: 50 },
+  { key: 'canyon', name: 'The Current',      x0: 50,  x1: 82 },
+  { key: 'gate',   name: 'The Clam Gate',    x0: 82,  x1: 98 },
+  { key: 'jelly',  name: 'The Jellyfish',    x0: 98,  x1: 124 },
+  { key: 'rise',   name: 'Up to the Shore',  x0: 124, x1: 160 },
 ];
+export const zoneOf = x => { for (let i = ZONES.length - 1; i >= 0; i--) if (x >= ZONES[i].x0) return i; return 0; };
 
-// two rip currents cross the Shallows (z ranges)
-export const RIPS = [[6.5, 13.5], [25.5, 32.5]];
-export const inRip = (x, z) => x > WORLD.B1 + 1 && x < WORLD.B2 - 0.5 && RIPS.some(([a, b]) => z > a && z < b);
+export const C = {
+  DT: 0.05,
+  SWIM: 4.4,            // with a tail
+  CRAWL: 1.1,           // without a tail, pulling yourself along the floor
+  ROPE: 2.6,            // without a tail, on a rope
+  TOW_COST: 0.16,       // each merfolk holding on slows the leader a little
+  GRAB_R: 1.9,
+  CHOOSE_T: 45,         // the cave door opens when everyone has chosen, or after this long
+  CURRENT: 2.6,
+  EDDY_R: 2.4,
+  ROPE_Z: 12, ROPE_W: 1.1,
+  STING_R: 1.05, STUN: 1.3,
+  SING_R: 2.2, SING_ADD: 1.9, SING_NEAR: 4.5,
+  LEVER_R: 1.6, PLATE_R: 1.5,
+  SHORE_X: 147,         // out of the water
+  ARRIVE_X: 149,
+};
 
-export function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function () {
-    a = (a + 0x6D2B79F5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+// the Trench: walls of kelp across the lane, each with one gap; glowing coral marks the gaps
+export const WALLS = [];
+export const GAPS = [[22, 4], [28.5, 19], [35, 7], [41.5, 18], [47, 10]];
+for (const [x, gz] of GAPS) {
+  const g0 = gz - 1.9, g1 = gz + 1.9;
+  if (g0 > 0) WALLS.push({ x0: x - 0.5, x1: x + 0.5, z0: -1, z1: g0, kind: 'kelp' });
+  if (g1 < 25) WALLS.push({ x0: x - 0.5, x1: x + 0.5, z0: g1, z1: 25, kind: 'kelp' });
 }
+export const DOOR = { x0: 15.4, x1: 16.6 };                       // the cave door
+export const GATE = { x0: 89.4, x1: 90.6, z0: 9, z1: 15 };        // the clam gate opening
+export const LEVER = { x: 87, z: 4 };
+export const PLATE_NEAR = { x: 87, z: 20 };                        // needs two
+export const PLATE_FAR = { x: 93.5, z: 4 };                        // needs one
+export const EDDIES = [[57, 7], [62, 17.5], [68, 6], [73.5, 17], [78, 8]];
+export const ALTARS = { hands: { x: 11, z: 5.5 }, sight: { x: 12.5, z: 12 }, tail: { x: 11, z: 18.5 } };
+export const WITCH = { x: 6.5, z: 12 };
+export const PATH = [[4, 12], [13, 12], [18, 12], [22, 4], [25, 12], [28.5, 19], [32, 12], [35, 7], [38, 12], [41.5, 18], [44.5, 13], [47, 10],
+  [51, 12], [80, 12], [86, 12], [90, 12], [95, 12], [111, 12], [125, 12], [140, 12], [153, 12]];
 
-const night = p => CONST.NIGHT * (p.night || 1);
-const low = p => CONST.LOW * (p.night || 1);
-export function dawnTime(p) { return CONST.START + night(p) + CONST.GRACE; }
-export function tideState(t, p) {
-  const C = night(p) / p.tides, L = low(p);
-  if (t < CONST.START) return { low: false, phase: 'deep', tide: 0, next: CONST.START + C - L };
-  const end = CONST.START + night(p);
-  if (t >= end) return { low: false, phase: 'dawn-near', tide: p.tides + 1, next: dawnTime(p) };
-  const k = Math.floor((t - CONST.START) / C);
-  const into = t - CONST.START - k * C;
-  const isLow = into >= C - L;
-  return { low: isLow, phase: isLow ? 'low' : 'high', tide: k + 1, next: CONST.START + k * C + (isLow ? C : C - L) };
-}
+export function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-const cap = k => k[0].toUpperCase() + k.slice(1);
+export const DEFAULTS = { players: 6, mix: 'diverse', current: 1, jellies: 26, time: 360, seed: 7 };
+// mix: 'diverse' (bots fill what is missing), 'random', or 'hands' | 'sight' | 'tail' (everyone gives up the same)
 
-export function createSim(params, seed) {
+const NAMES = ['Coral', 'Pearl', 'Kelp', 'Nori', 'Shell', 'Brine', 'Tide', 'Foam', 'Sandy', 'Reef', 'Moss', 'Drift'];
+
+export const inEddy = (x, z) => EDDIES.some(([ex, ez]) => Math.hypot(x - ex, z - ez) < C.EDDY_R);
+export const inCurrent = (x, z) => x > 52 && x < 81 && !inEddy(x, z);
+export const onRope = (x, z) => x > 51 && x < 82 && Math.abs(z - C.ROPE_Z) < C.ROPE_W;
+
+export function createSim(params = {}) {
   const p = { ...DEFAULTS, ...params };
-  const rnd = mulberry32(seed);
-  const { W, D, B1, B2 } = WORLD;
-  const ldX = () => p.far ? 95 : WORLD.LD_X;
-  const m = [];
-  const order = [...Array(p.merfolk).keys()].sort(() => rnd() - 0.5);
-  const giverIds = new Set(order.slice(0, Math.min(p.givers, p.merfolk)));
-  const msgs = [...MESSAGES].sort(() => rnd() - 0.5);
-  for (let i = 0; i < p.merfolk; i++) {
-    m.push({
-      id: i,
-      x: 3 + rnd() * 35, z: 2 + rnd() * (D - 4),
-      vx: 0, vz: 0, heading: rnd() * Math.PI * 2,
-      r: { voice: true, hands: true, sight: true, walking: true },
-      zone: 0, giver: giverIds.has(i), bornGiver: giverIds.has(i),
-      helped: false, gave: 0, understood: false, attention: 0,
-      foam: false, cooldown: 0, ledBy: -1, attendedBy: -1, crossedTide: 0,
-      message: msgs[i % msgs.length],
-      // people
-      human: false, name: '', inX: 0, inZ: 0, holdWant: false, holding: -1, holdT: 0,
-      signal: 0, humT: 0, choosing: false,
+  const rnd = mulberry32(p.seed * 7919 + 13);
+  const s = {
+    p, t: 0, over: false, win: false, doorOpen: false, events: [],
+    gateK: 0, leverBy: -1, plateNear: 0, plateFar: 0,
+    m: [], jel: [], help: [], log: [],
+  };
+  for (let i = 0; i < p.players; i++) {
+    s.m.push({
+      id: i, human: false, name: NAMES[i % NAMES.length],
+      x: 2.5 + rnd() * 3, z: 8 + rnd() * 8, vx: 0, vz: 0, yaw: Math.PI / 2,
+      lost: null, r: { hands: true, sight: true, tail: true, voice: true },
+      inX: 0, inZ: 0, act: false, sing: false, singT: 0,
+      hold: -1, lever: false, stun: 0, arrived: false, arriveT: 0, foam: false, ping: 0,
+      // bot brain
+      choseAt: 2 + rnd() * 6, wob: rnd() * 6, plan: null, wait: 0,
     });
   }
-  const ld = [];
-  const newDweller = id => ({ id, x: 0, z: 0, facing: false, target: -1, wait: expWait(), lookTime: 0 });
-  for (let j = 0; j < p.dwellers; j++) ld.push(newDweller(j));
-  const events = [];
-  const s = {
-    p, seed, t: 0, m, ld, events, over: false,
-    stats: { shore: 0, understood: 0, foam: 0, gifts: 0, leads: 0, giversStuck: 0, crossings1: 0 },
-    stories: m.map(() => []), help: [],
+  for (let i = 0; i < p.jellies; i++) {
+    const hx = 100 + rnd() * 22, hz = 2 + rnd() * 20;
+    s.jel.push({ x: hx, z: hz, hx, hz, vx: 0, vz: 0, calm: 0, ph: rnd() * 6 });
+  }
+
+  const ev = e => s.events.push(e);
+  const near = (a, x, z, r) => Math.hypot(a.x - x, a.z - z) < r;
+  const free = a => !a.arrived && !a.foam;
+
+  // ---------------------------------------------------------------- choosing
+  s.choose = (id, k) => {
+    const a = s.m[id]; if (!a || s.doorOpen || !ABIL.includes(k)) return;
+    if (a.lost === k) return;
+    a.lost = k; a.r = { hands: k !== 'hands', sight: k !== 'sight', tail: k !== 'tail', voice: true };
+    ev({ type: 'choose', id, k });
   };
-  placeDwellers();
-  const tell = (id, kind, text, extra = {}) => { if (m[id].human) s.stories[id].push({ t: s.t, kind, text, ...extra }); };
-
-  function expWait() { return 1 + (-Math.log(1 - rnd())) * (2 + 40 * p.busy); }
-  const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  const nonVoice = a => (a.r.hands ? 1 : 0) + (a.r.sight ? 1 : 0) + (a.r.walking ? 1 : 0);
-  // one border per low tide; Voice for the first, two more (keeping one) for the second
-  const canPay = (a, border, tide) => tide.low && a.crossedTide !== tide.tide && (border === 1 ? a.r.voice : nonVoice(a) >= 3);
-  const lacks = a => (!a.r.walking ? 'walking' : !a.r.sight ? 'sight' : !a.r.hands ? 'hands' : null);
-  const active = a => !a.foam && !a.understood;
-  const name = a => a.human ? a.name : `#${a.id + 1}`;
-
-  function pay(a, border, tide, chosen) {
-    a.crossedTide = tide.tide;
-    let paid;
-    if (border === 1) { a.r.voice = false; s.stats.crossings1++; paid = ['voice']; }
-    else {
-      // "two more abilities of your choice": people choose; the model's merfolk keep one at random
-      const keep = chosen || (p.keep === 'random' ? ['hands', 'sight', 'walking'][Math.floor(rnd() * 3)] : p.keep);
-      paid = ['hands', 'sight', 'walking'].filter(k => k !== keep);
-      for (const k of paid) a.r[k] = false;
-      s.stats.shore++;
-    }
-    a.zone = border;
-    events.push({ type: 'cross', id: a.id, border, paid, t: s.t });
-    tell(a.id, 'pay', border === 1 ? 'The Sea Witch took your Voice.'
-      : `The Sea Witch took your ${paid.map(cap).join(' and ')}. You kept your ${cap(['hands', 'sight', 'walking'].find(k => !paid.includes(k)))}.`);
+  const lostCount = (withWants = false) => { const n = { hands: 0, sight: 0, tail: 0 }; for (const a of s.m) { const k = a.lost || (withWants && a.want); if (k) n[k]++; } return n; };
+  function botChoice(a) {
+    if (ABIL.includes(p.mix)) return p.mix;
+    if (p.mix === 'random') return ABIL[Math.floor(rnd() * 3)];
+    const n = lostCount(true); let best = ABIL[0];
+    for (const k of ABIL) if (n[k] < n[best] || (n[k] === n[best] && rnd() < 0.5)) best = k;
+    return best;
   }
 
-  function give(a, b, need) {
-    a.r[need] = false; b.r[need] = true;
-    a.gave++; b.helped = true; a.cooldown = 3; b.cooldown = 3;
-    s.stats.gifts++;
-    if (p.kinder && !b.giver && !b.human && rnd() < CONST.KIND_P) b.giver = true;
-    events.push({ type: 'gift', from: a.id, to: b.id, ribbon: need, t: s.t });
-    s.help.push({ type: 'gift', from: a.id, to: b.id, ribbon: need, t: s.t });
-    tell(a.id, 'gave', `You gave your ${cap(need)} to ${name(b)}.`);
-    tell(b.id, 'got', `${name(a)} gave you their ${cap(need)}.`);
-  }
-
-  function endHold(a) {
-    if (a.holding < 0) return;
-    const b = m[a.holding];
-    const dur = s.t - a.holdT;
-    if (dur > 1.5) {
-      s.help.push({ type: 'lead', from: a.id, to: b.id, t: a.holdT, dur });
-      s.stats.leads++;
-      tell(a.id, 'led', `You held ${name(b)}’s hand for ${Math.round(dur)} seconds.`);
-      tell(b.id, 'wasled', `${name(a)} held your hand for ${Math.round(dur)} seconds.`);
-    }
-    events.push({ type: 'hold', from: a.id, to: b.id, on: false, t: s.t });
-    a.holding = -1;
-  }
-
-  function step() {
-    if (s.over) return;
-    const dt = CONST.DT;
-    s.t += dt;
-    const tide = tideState(s.t, p);
-    const humming = m.filter(h => h.human && h.humT > 0 && h.zone === 0 && h.r.voice);
-
-    // --- everyone decides where to go
-    for (const a of m) {
-      if (a.foam) continue;
-      a.cooldown = Math.max(0, a.cooldown - dt);
-      a.signal = Math.max(0, a.signal - dt);
-      a.humT = Math.max(0, a.humT - dt);
-      let gx = 0, gz = 0, speed = CONST.SPEED;
-      a.ledBy = -1;
-
-      if (!a.r.walking) {
-        // moves only while someone who can walk is right next to her (or holds her hand: see below)
-        let best = null, bd = CONST.REACH;
-        for (const b of m) if (b !== a && !b.foam && b.r.walking) { const d = dist(a, b); if (d < bd) { bd = d; best = b; } }
-        if (best) { a.ledBy = best.id; a.vx = best.vx * 0.8; a.vz = best.vz * 0.8; }
-        else { a.vx = 0; a.vz = 0; }
-        continue;
-      }
-      if (a.human) {
-        gx = a.inX; gz = a.inZ;
-        if (a.understood) speed *= 0.6;
-        if (!a.r.sight) speed *= 0.7;
-      } else if (!a.r.sight) {
-        // drifts: wanders with no goal, slower
-        a.heading += (rnd() - 0.5) * 1.2;
-        gx = Math.cos(a.heading); gz = Math.sin(a.heading); speed *= 0.45;
-      } else {
-        let goal = null;
-        // givers look for someone nearby who is missing something they still have (a raised hand is seen from further)
-        if (a.giver && a.r.hands && a.cooldown === 0 && !a.understood) {
-          let best = null, bd = Infinity;
-          for (const b of m) {
-            if (b === a || !active(b)) continue;
-            const need = lacks(b);
-            if (!need || !a.r[need]) continue;
-            const d = dist(a, b);
-            const reach = b.signal > 0 ? CONST.SIGNAL_R : CONST.SIGHT_R;
-            if (d < reach && d < bd) { bd = d; best = b; }
-          }
-          if (best) {
-            if (bd <= CONST.REACH) {
-              give(a, best, lacks(best));
-              if (!a.r.walking) { a.vx = a.vz = 0; continue; }
-            } else goal = { x: best.x, z: best.z };
-          }
-        }
-        // someone is humming in the Deep: the school gathers around the song
-        if (!goal && a.zone === 0) for (const h of humming) { const d = dist(a, h); if (d < 14 && d > 2.5) { goal = { x: h.x, z: h.z }; break; } }
-        if (!goal) {
-          if (a.understood) { gx = gz = 0; speed = 0; }
-          else if (a.zone < 2) {
-            const bx = a.zone === 0 ? B1 : B2;
-            const open = canPay(a, a.zone + 1, tide);
-            let gzz = a.z + (open ? 0 : (rnd() - 0.5) * 2);
-            // the model's merfolk swim around the rip currents
-            if (p.rips && a.zone === 1 && tide.low) for (const [r0, r1] of RIPS) if (a.z > r0 - 1 && a.z < r1 + 1) gzz = a.z < (r0 + r1) / 2 ? r0 - 1.6 : r1 + 1.6;
-            goal = open ? { x: bx + 3, z: gzz } : { x: bx - 1.2, z: gzz };
-          } else {
-            let best = null, bd = 1e9;
-            for (const l of ld) { const d = dist(a, l); if (d < bd) { bd = d; best = l; } }
-            if (best && bd > 2.2) goal = { x: best.x - 1.5, z: best.z };
-            else speed = 0;
-          }
-        }
-        if (goal) {
-          const dx = goal.x - a.x, dz = goal.z - a.z, L = Math.hypot(dx, dz) || 1;
-          gx = dx / L; gz = dz / L;
-          if (L < 0.5) speed *= L / 0.5;
-        }
-      }
-      // soft separation
-      let sx = 0, sz = 0;
-      for (const b of m) {
-        if (b === a || b.foam || b.id === a.holding || a.id === b.holding) continue;
-        const d = dist(a, b);
-        if (d < 1.1 && d > 0) { sx += (a.x - b.x) / d * (1.1 - d); sz += (a.z - b.z) / d * (1.1 - d); }
-      }
-      const tvx = gx * speed + sx * 3, tvz = gz * speed + sz * 3;
-      const ease = a.human ? 0.45 : 0.25;
-      a.vx += (tvx - a.vx) * ease; a.vz += (tvz - a.vz) * ease;
-    }
-
-    // --- holding hands: people take a hand (R), and lead whoever they hold.
-    for (const a of m) {
-      if (!a.human || a.foam) continue;
-      if (a.holding >= 0) {
-        const b = m[a.holding];
-        if (!a.holdWant || b.foam || !a.r.walking || dist(a, b) > 2.8) endHold(a);
-      } else if (a.holdWant && a.r.walking && a.cooldown === 0) {
-        let best = null, bd = CONST.REACH + 0.5;
-        for (const b of m) { if (b === a || b.foam || b.holding === a.id) continue; const d = dist(a, b); if (d < bd) { bd = d; best = b; } }
-        if (best) {
-          a.holding = best.id; a.holdT = s.t;
-          events.push({ type: 'hold', from: a.id, to: best.id, on: true, t: s.t });
-          if (!best.r.walking) tell(best.id, 'held', `${name(a)} took your hand.`);
-        }
-      }
-    }
-    // the more hands, the faster she goes
-    const groups = new Map();
-    for (const a of m) if (a.holding >= 0 && !a.foam) { if (!groups.has(a.holding)) groups.set(a.holding, []); groups.get(a.holding).push(a); }
-    const groupSize = new Map();
-    for (const [bid, hs] of groups) {
-      const b = m[bid], n = hs.length;
-      const f = b.r.walking ? 1 : Math.min(1, 0.45 + 0.3 * (n - 1));
-      let mx = 0, mz = 0;
-      for (const h of hs) {
-        const sp = Math.hypot(h.vx, h.vz), lim = CONST.SPEED * f;
-        if (sp > lim) { h.vx *= lim / sp; h.vz *= lim / sp; }
-        // stay close to the one you hold
-        const dx = b.x - h.x, dz = b.z - h.z, d = Math.hypot(dx, dz);
-        if (d > 1.3) { h.vx += dx / d * (d - 1.3) * 2; h.vz += dz / d * (d - 1.3) * 2; }
-        mx += h.vx; mz += h.vz;
-      }
-      b.vx = mx / n; b.vz = mz / n; b.ledBy = hs[0].id;
-      groupSize.set(bid, n + 1); for (const h of hs) groupSize.set(h.id, n + 1);
-    }
-
-    // --- rip currents at low tide: alone you are pulled back, a chain of hands holds
-    const ripPull = a => (p.rips && tide.low && a.zone === 1 && inRip(a.x, a.z)) ? CONST.RIP / (groupSize.get(a.id) || 1) : 0;
-
-    // the tide came in before she chose: she stays in the Shallows and can choose next time
-    if (!tide.low) for (const a of m) if (a.choosing) { a.choosing = false; a.x = Math.min(a.x, B2 - 1.5); a.vx = 0; }
-
-    // --- move, and pay the Witch at the borders
-    for (const a of m) {
-      if (a.foam) continue;
-      let nx = a.x + (a.vx - ripPull(a)) * dt, nz = a.z + a.vz * dt;
-      for (const [bx, border] of [[B1, 1], [B2, 2]]) {
-        if (a.zone === border - 1 && nx >= bx) {
-          if (canPay(a, border, tide)) {
-            if (a.human && border === 2) {
-              // the Witch asks a person: which one will you keep?
-              if (!a.choosing) { a.choosing = true; events.push({ type: 'choose', id: a.id, t: s.t }); }
-              nx = bx - 0.05; a.vx = Math.min(a.vx, 0);
-            } else pay(a, border, tide);
-          } else { nx = bx - 0.05; a.vx = Math.min(a.vx, 0); }
-        }
-        if (a.zone >= border && nx < bx + 0.05) { nx = bx + 0.05; a.vx = Math.max(a.vx, 0); } // nobody goes back
-      }
-      a.x = Math.max(0.5, Math.min(W - 0.5, nx));
-      a.z = Math.max(0.5, Math.min(D - 0.5, nz));
-    }
-
-    // --- Land Dwellers: busy with dinner; a crowd around them makes them turn sooner
-    for (const l of ld) {
-      if (!l.facing) {
-        let crowd = 0;
-        for (const a of m) if (a.zone === 2 && active(a) && dist(a, l) < CONST.CROWD_R) crowd++;
-        l.crowd = crowd;
-        l.wait -= dt * (1 + 1.6 * Math.max(0, crowd - 1));
-        if (l.wait <= 0) {
-          l.facing = true; l.lookTime = 0;
-          let best = null, bd = CONST.NOTICE_R;
-          for (const a of m) {
-            if (a.zone !== 2 || !active(a) || a.attendedBy !== -1) continue;
-            const d = dist(a, l); if (d < bd) { bd = d; best = a; }
-          }
-          l.target = best ? best.id : -1;
-          if (best) { best.attendedBy = l.id; events.push({ type: 'noticed', id: best.id, by: l.id, t: s.t }); tell(best.id, 'noticed', 'A Land Dweller turned around and looked at you.'); }
-        }
-      } else {
-        l.lookTime += dt;
-        const a = l.target >= 0 ? m[l.target] : null;
-        if (a && active(a) && dist(a, l) <= CONST.NOTICE_R) {
-          a.attention += dt;
-          if (a.attention >= CONST.UNDERSTAND) {
-            a.understood = true; a.attendedBy = -1; s.stats.understood++;
-            events.push({ type: 'understood', id: a.id, by: l.id, t: s.t });
-            tell(a.id, 'understood', `A Land Dweller understood you: “${a.message}”`);
-            turnBack(l);
-          }
-        } else if (!a || l.lookTime > 1.5) {
-          if (a) { a.attendedBy = -1; if (a.human) tell(a.id, 'lost', 'They turned back to their dinner.'); }
-          turnBack(l);
-        }
-      }
-    }
-
-    // --- dawn
-    if (s.t >= dawnTime(p)) {
-      for (const a of m) if (a.holding >= 0) endHold(a);
-      for (const a of m) if (!a.understood) { a.foam = true; s.stats.foam++; }
-      for (const a of m) if (a.bornGiver && a.zone < 2) s.stats.giversStuck++;
-      for (const a of m) tell(a.id, 'dawn', a.understood ? 'At dawn, you stayed.' : 'At dawn, you became sea foam.');
-      events.push({ type: 'dawn', t: s.t });
-      s.over = true;
-    }
-  }
-  function turnBack(l) { l.facing = false; l.target = -1; l.wait = expWait(); }
-  function placeDwellers() {
-    const n = ld.length;
-    ld.forEach((l, j) => { l.x = ldX() + (j % 2 ? 1.5 : -1.5); l.z = (j + 0.5) * D / n; });
-  }
-
-  // ---- people
-  s.setHuman = (id, nm) => { const a = m[id]; a.human = true; a.name = nm || `#${id + 1}`; a.giver = a.bornGiver = false; };
-  s.releaseHuman = id => { const a = m[id]; endHold(a); a.human = false; a.inX = a.inZ = 0; a.holdWant = false; a.choosing = false; };
-  s.input = (id, inp) => { const a = m[id]; if (!a) return; a.inX = inp.x || 0; a.inZ = inp.z || 0; a.holdWant = !!inp.hold; };
-  s.giveTarget = id => {
-    const a = m[id]; if (!a || !active(a) || !a.r.hands || a.cooldown > 0) return null;
-    let best = null, bd = CONST.REACH + 0.8;
-    for (const b of m) {
-      if (b === a || !active(b)) continue;
-      const need = lacks(b); if (!need || !a.r[need]) continue;
-      const d = dist(a, b); if (d < bd) { bd = d; best = b; }
+  // ---------------------------------------------------------------- holding on
+  const chainHas = (from, id) => { let c = from, n = 0; while (c >= 0 && n++ < 20) { if (c === id) return true; c = s.m[c].hold; } return false; };
+  const followers = id => s.m.filter(b => b.hold === id).length;
+  const chainSize = id => { let n = 0; const st = [id]; while (st.length) { const c = st.pop(); for (const b of s.m) if (b.hold === c) { n++; st.push(b.id); } } return n; };
+  // only those without a tail are dead weight; anyone with a tail swims along
+  const chainLoad = id => { let n = 0; const st = [id]; while (st.length) { const c = st.pop(); for (const b of s.m) if (b.hold === c) { if (!b.r.tail) n++; st.push(b.id); } } return n; };
+  s.grabTarget = id => {
+    const a = s.m[id]; if (!a || !a.r.hands || a.hold >= 0 || a.lever || !free(a)) return -1;
+    let best = -1, bd = C.GRAB_R;
+    for (const b of s.m) {
+      if (b.id === id || !free(b) || b.stun > 0 || chainHas(b.id, id)) continue;
+      const d = Math.hypot(b.x - a.x, b.z - a.z);
+      if (d < bd) { bd = d; best = b.id; }
     }
     return best;
   };
-  s.give = id => { const b = s.giveTarget(id); if (!b) return null; const need = lacks(b); give(m[id], b, need); return { to: b.id, ribbon: need }; };
-  s.choose = (id, keep) => {
-    const a = m[id]; if (!a || !a.choosing) return;
-    a.choosing = false;
-    const tide = tideState(s.t, p);
-    if (!tide.low) return;        // the tide came back in while she was choosing
-    pay(a, 2, tide, keep);
-    a.x = B2 + 0.6;
-  };
-  s.decline = id => { const a = m[id]; if (!a) return; a.choosing = false; a.x = B2 - 1.5; a.vx = 0; };
-  s.hum = id => { const a = m[id]; if (!a || !a.r.voice || a.zone !== 0) return false; if (a.humT <= 0) tell(id, 'hum', 'You hummed, and the school gathered around you.'); a.humT = 5; return true; };
-  s.raise = id => { const a = m[id]; if (!a || !active(a)) return false; a.signal = 6; events.push({ type: 'signal', id, t: s.t }); return true; };
-  s.lacks = lacks;
-  s.canPay = canPay;
+  function grab(a, tid) {
+    if (tid < 0) return false;
+    a.hold = tid; ev({ type: 'grab', id: a.id, to: tid });
+    s.help.push({ from: tid, to: a.id, kind: 'tow', t0: s.t, t1: s.t });
+    return true;
+  }
+  function letGo(a) {
+    if (a.hold < 0) return;
+    ev({ type: 'letgo', id: a.id, to: a.hold }); a.hold = -1;
+  }
 
-  // ---- live changes (experiment panel)
-  s.setGivers = n => {
-    p.givers = n;
-    order.forEach((id, k) => { const a = m[id]; if (a.human) return; const g = k < n; if (a.bornGiver !== g) { a.bornGiver = g; a.giver = g || (a.helped && a.giver); } });
+  // ---------------------------------------------------------------- input from people
+  s.setHuman = (id, name) => { const a = s.m[id]; if (!a) return; a.human = true; if (name) a.name = name; };
+  s.releaseHuman = id => { const a = s.m[id]; if (a) { a.human = false; a.inX = a.inZ = 0; a.sing = false; } };
+  s.input = (id, inp) => { const a = s.m[id]; if (!a) return; a.inX = inp.x || 0; a.inZ = inp.z || 0; a.sing = !!inp.sing; };
+  // E: the one key for doing things — choose at an altar, hold the lever, take hold of someone / let go
+  s.interact = id => {
+    const a = s.m[id]; if (!a || !free(a)) return null;
+    if (!s.doorOpen) {
+      for (const k of ABIL) if (near(a, ALTARS[k].x, ALTARS[k].z, 2.4)) { s.choose(id, k); return 'choose'; }
+    }
+    if (a.lever) { a.lever = false; return 'lever-off'; }
+    if (a.hold >= 0) { letGo(a); return 'letgo'; }
+    if (a.r.hands && near(a, LEVER.x, LEVER.z, C.LEVER_R) && s.leverBy < 0) { a.lever = true; s.leverBy = id; a.x = LEVER.x; a.z = LEVER.z + 0.8; ev({ type: 'lever', id }); return 'lever'; }
+    if (grab(a, s.grabTarget(id))) return 'grab';
+    if (!a.r.hands) return 'nohands';
+    return null;
   };
-  s.setDwellers = n => {
-    p.dwellers = n;
-    while (ld.length > n) { const l = ld.pop(); if (l.target >= 0) m[l.target].attendedBy = -1; }
-    while (ld.length < n) ld.push(newDweller(ld.length));
-    placeDwellers();
+  s.call = id => { const a = s.m[id]; if (a && free(a)) { a.ping = 3; ev({ type: 'ping', id }); } };
+
+  // ---------------------------------------------------------------- the bots
+  function nextPathPoint(a) {
+    for (const pt of PATH) if (pt[0] > a.x + 2.5) return pt;
+    return PATH[PATH.length - 1];
+  }
+  // a way around the kelp walls: aim for the gap of the first wall between here and there
+  function route(a, x, z) {
+    const dir = Math.sign(x - a.x) || 1;
+    const walls = GAPS.concat(s.gateK >= 0.8 ? [[90, 12]] : []);
+    let first = null;
+    for (const [gx, gz] of walls) {
+      const ahead = dir > 0 ? (gx > a.x - 0.7 && gx < x) : (gx < a.x + 0.7 && gx > x);
+      if (ahead && (!first || Math.abs(gx - a.x) < Math.abs(first[0] - a.x))) first = [gx, gz];
+    }
+    if (!first) return [x, z];
+    const [gx, gz] = first;
+    if (Math.abs(a.x - gx) < 0.75 || Math.abs(a.z - gz) < 1.0) return [gx + dir * 1.8, gz];
+    return [gx - dir * 1.3, gz];
+  }
+  function steerTo(a, x, z, slow = 1, through = false, blind = false) {
+    if (!blind) [x, z] = route(a, x, z);
+    const dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz);
+    if (d < 0.25) { a.inX = a.inZ = 0; return d; }
+    const k = (through ? 1 : Math.min(1, d / 1.2)) * slow;
+    a.inX = dx / d * k; a.inZ = dz / d * k; return d;
+  }
+  function think(a) {
+    a.inX = a.inZ = 0; a.sing = false;
+    if (!free(a) || a.stun > 0) return;
+    if (!s.doorOpen) {
+      if (!a.lost && s.t > a.choseAt) {
+        const k = a.want || (a.want = botChoice(a)); const al = ALTARS[k];
+        if (steerTo(a, al.x - 1, al.z) < 1.2) s.choose(a.id, k);
+      } else if (a.lost) steerTo(a, 13.8, 8 + (a.id * 2.3) % 8, 0.6);
+      return;
+    }
+    const zi = zoneOf(a.x);
+    if (a.hold >= 0) {
+      const L = s.m[a.hold];
+      if (!free(L)) letGo(a);
+      // at a closed gate, hands are needed: let go and help
+      else if (zi === 3 && a.x < GATE.x0 && s.gateK < 0.8 && a.x > 84 && (s.leverBy < 0 || s.plateNear < 2)) letGo(a);
+      else return;
+    }
+    if (zi === 4) a.sing = true;
+    if (zi === 4) { // stay close to the others in the jellyfish so the song is bigger
+      const others = s.m.filter(b => b !== a && free(b) && zoneOf(b.x) === 4);
+      if (others.length) { const cx = others.reduce((q, b) => q + b.x, 0) / others.length, cz = others.reduce((q, b) => q + b.z, 0) / others.length; if (Math.hypot(cx - a.x, cz - a.z) > 3.5) { steerTo(a, cx, cz); return; } }
+    }
+    // the lever: hold it while anyone is still on the near side
+    if (a.lever) {
+      const behind = s.m.filter(b => b !== a && free(b) && b.x < GATE.x0 && b.hold !== a.id);
+      const someoneOnFar = s.plateFar > 0;
+      if (!behind.length && someoneOnFar) a.lever = false;
+      return;
+    }
+    if (zi === 3) {
+      const open = s.gateK > 0.8;
+      const behind = s.m.filter(b => b !== a && free(b) && b.x < GATE.x0 - 0.2);
+      if (a.x < GATE.x0) {
+        if (!open) {
+          if (a.r.hands && s.leverBy < 0) { if (steerTo(a, LEVER.x, LEVER.z) < C.LEVER_R - 0.3) s.interact(a.id); return; }
+          steerTo(a, 88.2, 12, 0.5); return;
+        }
+        // the gate is open: if I am holding it open on the near plate, stay until the others are through
+        steerTo(a, 92.5, 12, 1, true); return;
+      }
+      // past the gate: if someone is left behind (holding the lever), keep the door open from this side
+      const notThrough = s.m.filter(b => b !== a && free(b) && b.x < GATE.x1 + 0.8);
+      if (notThrough.length && a.x < 97) {
+        // one keeper (the first one through who is free) stands on the plate
+        const cands = s.m.filter(b => free(b) && b.x > GATE.x1 && b.x < 97 && b.hold < 0 && !b.human);
+        if (cands.length && cands[0] === a) { steerTo(a, PLATE_FAR.x, PLATE_FAR.z); return; }
+      }
+    }
+    // without a tail (or without sight): find someone with a tail and sight-ish to hold on to
+    // in the dark trench the roles turn round: those who can see need someone without sight to lead
+    const trench = zi === 1;
+    const needLead = trench ? a.r.sight : (!a.r.tail || !a.r.sight);
+    if (needLead && a.r.hands && zi >= 1 && zi <= 4 && !(zi === 2 && !a.r.tail && !s.m.some(b => b !== a && free(b) && b.r.tail && Math.hypot(b.x - a.x, b.z - a.z) < 4))) {
+      const okLead = id => { const b = s.m[id]; return trench ? (b.r.tail && !b.r.sight) || (!a.r.tail && b.r.tail && !b.r.sight) : b.r.tail && (a.r.sight || b.r.sight); };
+      let t = -1, td = C.GRAB_R;
+      const sameSide = b => zi !== 3 || Math.sign(b.x - 90) === Math.sign(a.x - 90);
+      for (const b of s.m) { if (b === a || !free(b) || b.stun > 0 || b.lever || !sameSide(b) || !okLead(b.id) || chainHas(b.id, a.id)) continue; const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < td) { td = d; t = b.id; } }
+      if (t >= 0) { grab(a, t); return; }
+      // move towards the best leader nearby
+      let best = null, bd = 14;
+      for (const b of s.m) { if (b === a || !free(b) || b.lever || !sameSide(b) || !okLead(b.id) || b.hold >= 0 && !b.r.tail) continue; const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < bd && chainSize(b.id) < 3) { bd = d; best = b; } }
+      if (best) { steerTo(a, best.x, best.z); return; }
+    }
+    // in the trench, someone without sight sings (the echo) and waits for the others to catch hold
+    if (trench && !a.r.sight) {
+      a.sing = true;
+      const lost = s.m.filter(b => b !== a && free(b) && b.hold < 0 && b.r.sight && zoneOf(b.x) === 1 && b.x < a.x + 1 && Math.hypot(b.x - a.x, b.z - a.z) < 12);
+      if (lost.length && chainSize(a.id) < 3) { const b = lost[0]; steerTo(a, b.x + 0.9, b.z); return; }
+    }
+    // a leader with a tail goes back for anyone stuck far behind
+    if (a.r.tail && zi >= 1 && zi <= 4 && chainSize(a.id) < 2 && !trench) {
+      let stuck = null, sd = 18;
+      for (const b of s.m) {
+        if (b === a || !free(b) || b.hold >= 0 || !b.r.hands || b.lever || zoneOf(b.x) !== zi) continue;
+        if ((b.r.tail && b.r.sight) || b.x > a.x - 0.5) continue;
+        if (!a.r.sight && !b.r.sight) continue;
+        const d = Math.hypot(b.x - a.x, b.z - a.z);
+        if (d < sd) { sd = d; stuck = b; }
+      }
+      if (stuck) { steerTo(a, stuck.x + 0.9, stuck.z); return; }
+      // wait a little for followers who are lagging
+      if (followers(a.id) === 0) {
+        const lag = s.m.some(b => b !== a && free(b) && b.hold < 0 && b.x < a.x - 14 && !(b.r.tail && b.r.sight));
+        if (lag && a.r.sight) { a.inX = a.inZ = 0; return; }
+      }
+    }
+    // the way forward: on the rope if crawling in the current
+    let [tx, tz] = nextPathPoint(a);
+    if (!a.r.tail && zi === 2) tz = C.ROPE_Z;
+    if (zi === 5 && a.x > 140) tz = 3 + (a.id * 3.4) % 18;
+    // without sight you feel your way: slower, and you do not see the jellyfish coming
+    // in the dark trench, eyes are no use: without a guide you feel along the kelp
+    if (a.r.sight && zi === 1) {
+      // feel along the wall in one direction until it opens; turn round at the sides
+      if (!a.gdir) a.gdir = rnd() < 0.5 ? 1 : -1;
+      if (a.z < 2 && a.gdir < 0 || a.z > 22 && a.gdir > 0) a.gdir *= -1;
+      steerTo(a, a.x + 3, a.z + a.gdir * 3, 0.8, true, true); return;
+    }
+    steerTo(a, tx, tz, a.r.sight ? 1 : (zi === 2 ? 0.85 : 0.6), true);
+    if (!a.r.sight && zi !== 2) { // without eyes your heading wanders
+      const e = Math.sin(s.t * 0.45 + a.wob) * 1.0, c = Math.cos(e), sn = Math.sin(e);
+      const ix = a.inX * c - a.inZ * sn, iz = a.inX * sn + a.inZ * c; a.inX = ix; a.inZ = iz;
+    }
+    if (a.r.sight && zi === 4) for (const j of s.jel) {
+      if (j.calm > 0) continue;
+      const dx = a.x - j.x, dz = a.z - j.z, d = Math.hypot(dx, dz);
+      if (d < 2.6) { a.inX += dx / d * (2.6 - d) * 0.8; a.inZ += dz / d * (2.6 - d) * 0.8; }
+    }
+  }
+
+  // ---------------------------------------------------------------- one step
+  function collide(a) {
+    a.z = Math.max(LANE.Z0, Math.min(LANE.Z1, a.z));
+    if (!s.doorOpen && a.x > DOOR.x0 - 0.4) a.x = DOOR.x0 - 0.4;
+    if (a.x < 0.8) a.x = 0.8;
+    const rects = WALLS.slice();
+    if (s.gateK < 0.8) rects.push({ x0: GATE.x0, x1: GATE.x1, z0: -1, z1: 25 });
+    else { rects.push({ x0: GATE.x0, x1: GATE.x1, z0: -1, z1: GATE.z0 }, { x0: GATE.x0, x1: GATE.x1, z0: GATE.z1, z1: 25 }); }
+    const R = 0.45;
+    for (const w of rects) {
+      if (a.x > w.x0 - R && a.x < w.x1 + R && a.z > w.z0 - R && a.z < w.z1 + R) {
+        const pl = a.x - (w.x0 - R), pr = (w.x1 + R) - a.x, pd = a.z - (w.z0 - R), pu = (w.z1 + R) - a.z;
+        const mn = Math.min(pl, pr, pd, pu);
+        if (mn === pl) a.x = w.x0 - R; else if (mn === pr) a.x = w.x1 + R; else if (mn === pd) a.z = w.z0 - R; else a.z = w.z1 + R;
+      }
+    }
+  }
+
+  s.step = () => {
+    const dt = C.DT; s.t += dt;
+    if (s.over) return;
+    // the door opens when everyone has chosen (people who wait too long get what is missing most)
+    if (!s.doorOpen) {
+      if (s.t > C.CHOOSE_T) for (const a of s.m) if (!a.lost) s.choose(a.id, botChoice(a));
+      if (s.m.every(a => a.lost)) { s.doorOpen = true; s.doorT = s.t; ev({ type: 'door' }); }
+    }
+    for (const a of s.m) if (!a.human) think(a);
+
+    // levers and plates -> the gate
+    s.leverBy = -1; for (const a of s.m) if (a.lever && free(a)) s.leverBy = a.id;
+    s.plateNear = s.m.filter(a => free(a) && near(a, PLATE_NEAR.x, PLATE_NEAR.z, C.PLATE_R)).length;
+    s.plateFar = s.m.filter(a => free(a) && near(a, PLATE_FAR.x, PLATE_FAR.z, C.PLATE_R)).length;
+    const open = s.leverBy >= 0 || s.plateFar >= 1;
+    const wasOpen = s.gateK > 0.8;
+    s.gateK = Math.max(0, Math.min(1, s.gateK + (open ? 1.4 : -1.1) * dt));
+    if (!wasOpen && s.gateK > 0.8) ev({ type: 'gate', open: true, by: s.leverBy });
+    if (wasOpen && s.gateK <= 0.8) ev({ type: 'gate', open: false });
+
+    // singing: each singer clears a circle; singing together makes it bigger
+    const singers = s.m.filter(a => free(a) && (a.sing || a.singT > 0));
+    for (const a of s.m) a.singR = 0;
+    for (const a of singers) {
+      const n = singers.filter(b => b !== a && Math.hypot(b.x - a.x, b.z - a.z) < C.SING_NEAR).length;
+      a.singR = C.SING_R + C.SING_ADD * n;
+    }
+    for (const j of s.jel) {
+      j.calm = Math.max(0, j.calm - dt);
+      let fx = (j.hx + Math.sin(s.t * 0.3 + j.ph) * 1.5 - j.x) * 0.4, fz = (j.hz + Math.cos(s.t * 0.25 + j.ph) * 1.5 - j.z) * 0.4;
+      for (const a of singers) {
+        const dx = j.x - a.x, dz = j.z - a.z, d = Math.hypot(dx, dz) || 0.01;
+        if (d < a.singR + 1) { j.calm = 0.8; const push = (a.singR + 1 - d) * 3; fx += dx / d * push; fz += dz / d * push; }
+      }
+      j.vx += (fx - j.vx) * Math.min(1, dt * 3); j.vz += (fz - j.vz) * Math.min(1, dt * 3);
+      j.x += j.vx * dt; j.z += j.vz * dt;
+      j.x = Math.max(98.5, Math.min(123.5, j.x)); j.z = Math.max(0.5, Math.min(23.5, j.z));
+    }
+
+    // move: leaders and free merfolk first, then everyone holding on follows the one in front
+    const order = s.m.slice().sort((a, b) => depth(a) - depth(b));
+    function depth(a) { let n = 0, c = a.hold; while (c >= 0 && n < 20) { n++; c = s.m[c].hold; } return n; }
+    const farBy = (s.m.find(b => free(b) && near(b, PLATE_FAR.x, PLATE_FAR.z, C.PLATE_R)) || {}).id;
+    for (const a of order) a.px = a.x;
+    for (const a of order) {
+      a.singT = Math.max(0, a.singT - dt); a.ping = Math.max(0, a.ping - dt);
+      if (!free(a)) { a.vx = a.vz = 0; continue; }
+      if (a.stun > 0) { a.stun -= dt; a.x += a.vx * dt; a.z += a.vz * dt; a.vx *= 0.9; a.vz *= 0.9; collide(a); continue; }
+      if (a.lever) { a.vx = a.vz = 0; a.x = LEVER.x; a.z = LEVER.z + 0.8; continue; }
+      if (a.hold >= 0) {
+        const L = s.m[a.hold];
+        if (!free(L)) { letGo(a); }
+        else {
+          // stay just behind the one you hold on to
+          const back = Math.atan2(L.vz, L.vx) || L.yaw;
+          const sp = Math.hypot(L.vx, L.vz);
+          const bx = sp > 0.3 ? -Math.cos(back) : (a.x - L.x), bz = sp > 0.3 ? -Math.sin(back) : (a.z - L.z), bl = Math.hypot(bx, bz) || 1;
+          const tx = L.x + bx / bl * 1.15, tz = L.z + bz / bl * 1.15;
+          const k = Math.min(1, dt * 6);
+          const nx = a.x + (tx - a.x) * k, nz = a.z + (tz - a.z) * k;
+          a.vx = (nx - a.x) / dt; a.vz = (nz - a.z) / dt; a.x = nx; a.z = nz;
+          if (Math.hypot(a.vx, a.vz) > 0.2) a.yaw = Math.atan2(a.vz, a.vx);
+          collide(a);
+          const h = s.help[s.help.length - 1]; for (let i = s.help.length - 1; i >= 0; i--) { const e = s.help[i]; if (e.kind === 'tow' && e.to === a.id && e.from === L.id) { e.t1 = s.t; break; } }
+          continue;
+        }
+      }
+      let sp = a.r.tail ? C.SWIM : (onRope(a.x, a.z) ? C.ROPE : C.CRAWL);
+      if (a.r.tail) sp /= 1 + C.TOW_COST * chainLoad(a.id);
+      let il = Math.hypot(a.inX, a.inZ); let ix = a.inX, iz = a.inZ; if (il > 1) { ix /= il; iz /= il; il = 1; }
+      let vx = ix * sp, vz = iz * sp;
+      // the current pushes back everyone who is not holding a rope or sheltering behind a rock
+      if (inCurrent(a.x, a.z) && !(!a.r.tail && onRope(a.x, a.z))) vx -= C.CURRENT * p.current;
+      a.vx += (vx - a.vx) * Math.min(1, dt * 8); a.vz += (vz - a.vz) * Math.min(1, dt * 8);
+      a.x += a.vx * dt; a.z += a.vz * dt;
+      if (il > 0.1) a.yaw = Math.atan2(iz, ix);
+      collide(a);
+      // jellyfish sting
+      if (zoneOf(a.x) === 4) for (const j of s.jel) {
+        if (j.calm > 0) continue;
+        if (Math.hypot(j.x - a.x, j.z - a.z) < C.STING_R) { a.stun = C.STUN; a.vx = -3.2; a.vz = (a.z - j.z) * 2; letGo(a); for (const b of s.m) if (b.hold === a.id) letGo(b); ev({ type: 'sting', id: a.id }); break; }
+      }
+      if (a.x >= C.ARRIVE_X) { a.arrived = true; a.arriveT = s.t; letGo(a); ev({ type: 'arrive', id: a.id }); }
+    }
+    // who opened the gate for whom
+    for (const a of s.m) if (a.px < GATE.x0 && a.x >= GATE.x0) {
+      const by = s.leverBy >= 0 ? s.leverBy : farBy;
+      if (by !== undefined && by >= 0 && by !== a.id) s.help.push({ from: by, to: a.id, kind: 'gate', t0: s.t, t1: s.t });
+    }
+    // people holding on arrive with their leader
+    for (const a of s.m) if (!a.arrived && !a.foam && a.x >= C.ARRIVE_X - 1.5 && a.hold >= 0) { a.arrived = true; a.arriveT = s.t; letGo(a); ev({ type: 'arrive', id: a.id }); }
+
+    if (s.m.every(a => a.arrived)) { s.over = true; s.win = true; ev({ type: 'end', win: true }); }
+    else if (s.t >= p.time) {
+      for (const a of s.m) if (!a.arrived) { a.foam = true; letGo(a); a.lever = false; }
+      s.over = true; s.win = false; ev({ type: 'end', win: false });
+    }
   };
-  s.setFar = f => { p.far = f; placeDwellers(); };
-  s.step = step;
-  s.run = () => { while (!s.over) step(); return s.stats; };
+
+  s.stats = () => ({
+    arrived: s.m.filter(a => a.arrived).length, n: s.m.length, t: s.t, win: s.win,
+    lost: lostCount(),
+    tows: s.help.filter(h => h.kind === 'tow' && h.t1 - h.t0 > 2).length,
+  });
+  s.run = (maxT = p.time + 1) => { while (!s.over && s.t < maxT) s.step(); return s.stats(); };
   return s;
 }

@@ -1,111 +1,85 @@
-// Ashore — the instruction cards shown before a night (like a recipe card before a level).
-const C = { voice: '#f7f3ea', hands: '#d9483b', sight: '#3e7fc9', walking: '#e8b931', gold: '#ffd38a' };
+// Ashore — the instruction cards shown before the game (like a recipe card before a level).
+const C = { hands: '#e0503f', sight: '#3d86e0', tail: '#f0c03a', sea: '#0f4f8a', sand: '#f3e9d6', ink: '#ffffff', glow: '#bff6ff', gold: '#ffd38a' };
 
-// a small merfolk figure: x, y = feet; tail = in the sea
-const fig = (x, y, { tail = true, col = '#e9d3c2', ribbons = ['voice', 'hands', 'sight', 'walking'], sit = false, arm = null, s = 1 } = {}) => {
-  const k = s;
-  const body = sit ? `<ellipse cx="${x}" cy="${y - 10 * k}" rx="${9 * k}" ry="${11 * k}" fill="${col}"/>` : `<rect x="${x - 7 * k}" y="${y - 34 * k}" width="${14 * k}" height="${24 * k}" rx="${7 * k}" fill="${col}"/>`;
-  const head = `<circle cx="${x}" cy="${y - (sit ? 28 : 42) * k}" r="${7 * k}" fill="${col}"/>`;
-  const lower = tail
-    ? `<path d="M${x - 6 * k} ${y - 12 * k} Q${x} ${y + 6 * k} ${x + 10 * k} ${y + 8 * k} L${x + 16 * k} ${y + 2 * k} L${x + 15 * k} ${y + 14 * k} L${x + 4 * k} ${y + 11 * k} Q${x - 8 * k} ${y + 4 * k} ${x - 6 * k} ${y - 12 * k}Z" fill="#1fa3a0"/>`
-    : sit ? `<rect x="${x - 2 * k}" y="${y - 3 * k}" width="${20 * k}" height="${4 * k}" rx="${2 * k}" fill="${col}"/>`
-      : `<rect x="${x - 5 * k}" y="${y - 12 * k}" width="${4 * k}" height="${12 * k}" rx="${2 * k}" fill="${col}"/><rect x="${x + 1 * k}" y="${y - 12 * k}" width="${4 * k}" height="${12 * k}" rx="${2 * k}" fill="${col}"/>`;
-  const rb = ribbons.map((r, i) => `<path d="M${x - 4 * k + i * 3 * k} ${y - (sit ? 22 : 34) * k} q${-6 * k} ${8 * k} ${-14 * k} ${6 * k}" stroke="${C[r]}" stroke-width="${2.2 * k}" fill="none" stroke-linecap="round"/>`).join('');
-  const a = arm === 'up' ? `<path d="M${x + 6 * k} ${y - 30 * k} L${x + 10 * k} ${y - 52 * k}" stroke="${col}" stroke-width="${4 * k}" stroke-linecap="round"/>`
-    : arm ? `<path d="M${x + 6 * k} ${y - 28 * k} L${arm[0]} ${arm[1]}" stroke="${col}" stroke-width="${4 * k}" stroke-linecap="round"/>` : '';
-  return `<g>${lower}${body}${head}${rb}${a}</g>`;
+// a small merfolk: x, y = middle of the body; dir = 1 faces right
+const mer = (x, y, { lost = null, s = 1, dir = 1, crawl = false, glow = false } = {}) => {
+  const k = s, d = dir;
+  const tailCol = lost === 'tail' ? '#b9c3c9' : '#29b5ae';
+  const rot = crawl ? 70 * d : 18 * d;
+  const ribs = ['hands', 'sight', 'tail'].filter(r => r !== lost).map((r, i) => `<path d="M${-2 + i * 2} ${-8} q${-8 * d} ${-6} ${-16 * d} ${-2 + i * 3}" stroke="${C[r]}" stroke-width="2" fill="none" stroke-linecap="round"/>`).join('');
+  const eyes = lost === 'sight' ? `<path d="M${3 * d} -21 l3 0" stroke="#222" stroke-width="1.6"/>` : `<circle cx="${4 * d}" cy="-21" r="1.4" fill="#222"/>`;
+  const arms = lost === 'hands' ? `<path d="M0 -10 q${-6 * d} 4 ${-3 * d} 8" stroke="#ecc9b3" stroke-width="3.2" fill="none" stroke-linecap="round"/>`
+    : `<path d="M${2 * d} -11 q${8 * d} 2 ${12 * d} ${crawl ? 10 : 2}" stroke="#ecc9b3" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+  const tail = lost === 'tail' ? `<path d="M-4 2 Q${-6 * d} 14 ${-16 * d} 20 l${-5 * d} -3 l1 7 l${5 * d} -1" fill="${tailCol}"/>`
+    : `<path d="M-5 2 Q${-2 * d} 16 ${-14 * d} 18 Q${-20 * d} 14 ${-24 * d} 8 l2 8 l-2 7 Q${-16 * d} 22 ${-6 * d} 22 Q${4 * d} 14 5 2 Z" fill="${tailCol}"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${k}) rotate(${rot})">${glow ? `<circle r="22" fill="${C.glow}" opacity=".18"/>` : ''}${tail}<rect x="-6" y="-16" width="12" height="20" rx="6" fill="#ecc9b3"/><circle cx="0" cy="-22" r="6.5" fill="#ecc9b3"/><path d="M-6 -24 q6 -9 12 0 q0 8 -3 14" fill="#2b1b16"/>${eyes}${arms}${ribs}</g>`;
 };
-
-const sky = `<defs>
-  <linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060d1f"/><stop offset="1" stop-color="#1a3560"/></linearGradient>
-  <linearGradient id="sea" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#06213a"/><stop offset=".62" stop-color="#0e5257"/><stop offset=".74" stop-color="#15706e"/></linearGradient>
-  <radialGradient id="glow"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>
-  <radialGradient id="jar"><stop offset="0" stop-color="#c8ffe6"/><stop offset=".5" stop-color="#40ffa0" stop-opacity=".7"/><stop offset="1" stop-color="#40ffa0" stop-opacity="0"/></radialGradient>
-  <linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff0c8" stop-opacity=".9"/><stop offset="1" stop-color="#fff0c8" stop-opacity="0"/></linearGradient>
-</defs><rect width="400" height="300" fill="url(#sk)"/>${Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 97) % 400}" cy="${(i * 53) % 120}" r="${i % 3 ? 0.8 : 1.4}" fill="#cfe0ff" opacity=".7"/>`).join('')}`;
-const lanterns = (x0, x1, y) => {
-  let s = '';
-  for (let x = x0; x <= x1; x += (x1 - x0) / 4) s += `<circle cx="${x}" cy="${y}" r="14" fill="url(#glow)"/><circle cx="${x}" cy="${y}" r="3" fill="#ffe2a8"/><line x1="${x}" y1="${y}" x2="${x}" y2="${y + 40}" stroke="#4a2e1c" stroke-width="2"/>`;
-  return s;
-};
+const bg = (top = '#0c3f73', bot = '#1e8fcf') => `<defs><linearGradient id="g${top.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g${top.slice(1)})"/>`;
+const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}" fill="${o.c || '#fff'}" font-size="${o.s || 12}" font-weight="${o.w || 600}" font-family="Gotham, Montserrat, sans-serif" text-anchor="${o.a || 'middle'}" letter-spacing="${o.ls || 0}" opacity="${o.o || 1}">${t}</text>`;
 
 export const CARDS = [
   {
-    step: '1 / 5',
-    title: 'Reach the shore before dawn',
-    text: 'Swim to the <b>Shore</b> and get a Land Dweller to <b>notice you</b>.<br>Not understood by dawn? You become <b>sea foam</b>.',
-    svg: `<svg viewBox="0 0 400 300">${sky}
-      <circle cx="330" cy="60" r="16" fill="#eef3ff" opacity=".9"/>
-      <rect y="170" width="400" height="130" fill="url(#sea)"/>
-      <path d="M290 170 L400 158 L400 300 L270 300 Z" fill="#d8c39b"/>
-      <path d="M150 172 L150 300" stroke="#ffd38a" stroke-dasharray="3 6" stroke-width="2"/>
-      <path d="M262 172 L262 300" stroke="#ffd38a" stroke-dasharray="3 6" stroke-width="2"/>
-      ${lanterns(300, 390, 120)}
-      <rect x="300" y="150" width="88" height="6" rx="2" fill="#efe8dc"/>
-      ${fig(50, 245)}${fig(90, 260)}${fig(200, 252, { ribbons: ['hands', 'sight', 'walking'] })}${fig(320, 215, { tail: false, ribbons: ['walking'] })}
-      <path d="M60 220 C140 190 220 200 300 196" stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="2 7" stroke-linecap="round"/>
-      <text x="40" y="292" fill="#9fb0c2" font-size="11" font-family="Public Sans" letter-spacing="2">DEEP SEA</text>
-      <text x="170" y="292" fill="#9fb0c2" font-size="11" font-family="Public Sans" letter-spacing="2">SHALLOWS</text>
-      <text x="300" y="292" fill="#7a6a50" font-size="11" font-family="Public Sans" letter-spacing="2">SHORE</text></svg>`,
+    step: '1 / 5', title: 'Get everyone ashore',
+    text: 'Cross the sea floor together and climb out onto the beach <b>before the sun comes up</b>.<br>Anyone still in the sea at sunrise becomes <b>sea foam</b>.',
+    svg: `<svg viewBox="0 0 400 300">${bg('#1b2160', '#2aa8df')}
+      <path d="M0 240 C80 236 120 250 190 236 S300 160 330 120 L400 112 L400 300 L0 300 Z" fill="#e9dcc6" opacity=".9"/>
+      <path d="M318 126 L400 118" stroke="#fff" stroke-width="2" opacity=".6"/>
+      <rect x="0" y="0" width="400" height="118" fill="#000" opacity="0"/>
+      <circle cx="372" cy="60" r="16" fill="#ffe7a8"/>
+      ${['CAVE', 'TRENCH', 'CURRENT', 'GATE', 'JELLYFISH', 'SHORE'].map((t, i) => T(22 + i * 72, 280 - i * (i > 3 ? 30 : 6), t, { s: 9, ls: 1, o: .85, a: 'start' })).join('')}
+      <path d="M30 222 C90 214 140 226 200 210 S290 150 340 110" stroke="#fff" stroke-width="2" stroke-dasharray="4 6" fill="none" opacity=".8"/>
+      ${mer(60, 210, { lost: 'tail', s: .9 })}${mer(92, 206, { lost: 'sight', s: .9 })}${mer(124, 210, { lost: 'hands', s: .9 })}
+      ${mer(345, 98, { s: .8 })}</svg>`,
   },
   {
-    step: '2 / 5',
-    title: 'Every border costs you',
-    text: 'Borders open at <b>low tide</b> (a bell rings).<br>1st border: lose your <b>Voice</b>.<br>2nd border: <b>keep one</b> of Hands, Sight, Walking.',
-    svg: `<svg viewBox="0 0 400 300">${sky}
-      <rect y="190" width="400" height="110" fill="url(#sea)"/>
-      <path d="M240 300 C240 230 250 160 262 120 C274 160 284 230 284 300 Z" fill="#120a1c"/>
-      <circle cx="262" cy="108" r="16" fill="#120a1c"/><circle cx="262" cy="112" r="8" fill="#8aa39a"/>
-      <circle cx="232" cy="190" r="34" fill="url(#jar)"/><circle cx="232" cy="190" r="10" fill="#c8ffe6"/>
-      ${['voice', 'hands', 'sight', 'walking'].map((r, i) => `<path d="M${70 + i * 8} ${210 - i * 6} C${110 + i * 10} ${120 - i * 14} ${170} ${140 + i * 8} ${226} ${186}" stroke="${C[r]}" stroke-width="4" fill="none" stroke-linecap="round" opacity="${i === 3 ? 0.35 : 1}"/>`).join('')}
-      ${fig(70, 255, { ribbons: ['walking'] })}
-      <text x="40" y="60" fill="#ffd38a" font-size="22" font-family="Cormorant Garamond" font-style="italic">“Your voice.”</text>
-      <text x="40" y="88" fill="#ffd38a" font-size="22" font-family="Cormorant Garamond" font-style="italic">“Two more.”</text></svg>`,
+    step: '2 / 5', title: 'Give up one thing',
+    text: 'In the Sea Witch’s cave, each of you gives up <b>one</b>: <b style="color:#ff8a7a">Hands</b>, <b style="color:#7fb4ff">Sight</b> or <b style="color:#ffd76a">Tail</b>.<br>You keep your <b>voice</b>. Talk it over first — if everyone gives up the same thing, the way gets very hard.',
+    svg: `<svg viewBox="0 0 400 300">${bg('#1d1650', '#3a3575')}
+      <ellipse cx="200" cy="300" rx="260" ry="80" fill="#2a2360"/>
+      <g transform="translate(200 120)"><ellipse rx="34" ry="42" fill="#6a3d9a"/><circle cx="-12" cy="-6" r="4" fill="#ffe27a"/><circle cx="12" cy="-6" r="4" fill="#ffe27a"/>
+        ${[...Array(6)].map((_, i) => `<path d="M${-25 + i * 10} 30 q${(i - 2.5) * 12} 40 ${(i - 2.5) * 22} 46" stroke="#6a3d9a" stroke-width="8" fill="none" stroke-linecap="round"/>`).join('')}</g>
+      ${[['hands', 90], ['sight', 200], ['tail', 310]].map(([k, x]) => `<ellipse cx="${x}" cy="236" rx="34" ry="12" fill="#f3e6dc"/><circle cx="${x}" cy="222" r="15" fill="${C[k]}"/><circle cx="${x}" cy="222" r="26" fill="${C[k]}" opacity=".2"/>${T(x, 268, k.toUpperCase(), { s: 11, ls: 2 })}`).join('')}
+      ${T(200, 34, 'VOICE STAYS WITH YOU', { s: 11, ls: 2, c: C.glow })}</svg>`,
   },
   {
-    step: '3 / 5',
-    title: 'Nobody gets there alone',
-    text: '<kbd>Q</kbd> ask for help<br><kbd>R</kbd> (hold) take a hand and lead — <b>more hands, faster</b><br><kbd>E</kbd> give someone your ribbon',
-    svg: `<svg viewBox="0 0 400 300">${sky}
-      <path d="M0 200 L400 186 L400 300 L0 300 Z" fill="#d8c39b"/>
-      <rect x="218" y="40" width="22" height="150" fill="url(#beam)"/>
-      ${fig(229, 240, { tail: false, sit: true, ribbons: ['hands'], arm: 'up' })}
-      ${fig(170, 244, { tail: false, ribbons: ['walking'], arm: [226, 214] })}
-      ${fig(120, 246, { tail: false, ribbons: ['sight', 'walking'], arm: [166, 218] })}
-      ${fig(290, 242, { tail: false, ribbons: ['walking', 'hands'], arm: [234, 216] })}
-      <path d="M186 214 C200 205 214 205 226 212" stroke="#ffd38a" stroke-width="2" fill="none"/>
-      <text x="24" y="60" fill="#cfd9e4" font-size="15" font-family="Public Sans">one hand: slow</text>
-      <text x="24" y="82" fill="#ffd38a" font-size="15" font-family="Public Sans" font-weight="700">three hands: fast</text></svg>`,
+    step: '3 / 5', title: 'What is left still counts',
+    text: '<b style="color:#7fb4ff">No Sight</b> — the world goes soft. But in the <b>Dark Trench</b> your echo shows the way: there, <b>you lead</b>.<br><b style="color:#ffd76a">No Tail</b> — you crawl. <b>Hold on</b> to someone who can swim.<br><b style="color:#ff8a7a">No Hands</b> — you can’t grab or pull, but you can <b>lead</b>.',
+    svg: `<svg viewBox="0 0 400 300">${bg('#0d3e70', '#1d86c4')}
+      <rect x="0" y="0" width="133" height="300" fill="#fff" opacity=".04"/><rect x="266" y="0" width="134" height="300" fill="#fff" opacity=".04"/>
+      <g filter="url(#bl)"><defs><filter id="bl"><feGaussianBlur stdDeviation="4"/></filter></defs><circle cx="40" cy="80" r="18" fill="#7fe0ff" opacity=".6"/><rect x="70" y="60" width="40" height="70" rx="20" fill="#5aa" opacity=".5"/></g>
+      <circle cx="66" cy="160" r="30" fill="none" stroke="${C.glow}" stroke-width="2" opacity=".7"/><circle cx="66" cy="160" r="48" fill="none" stroke="${C.glow}" stroke-width="1.5" opacity=".35"/>
+      ${mer(66, 170, { lost: 'sight' })}
+      ${mer(230, 186, { s: 1 })}${mer(186, 196, { lost: 'tail', crawl: true })}<path d="M196 190 L214 186" stroke="#ecc9b3" stroke-width="3" stroke-linecap="round"/>
+      ${mer(334, 170, { lost: 'hands' })}<path d="M352 150 l18 0 m-6 -6 l6 6 l-6 6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      ${T(66, 262, 'NO SIGHT', { s: 11, ls: 2, c: '#9cc4ff' })}${T(200, 262, 'NO TAIL', { s: 11, ls: 2, c: C.tail })}${T(334, 262, 'NO HANDS', { s: 11, ls: 2, c: '#ff9a8a' })}</svg>`,
   },
   {
-    step: '4 / 5',
-    title: 'Go together',
-    text: 'Land Dwellers ignore one merfolk.<br><b>Gather around them together</b> and they turn.<br>Rip currents? <b>Hold hands</b> to get through.',
-    svg: `<svg viewBox="0 0 400 300">${sky}
-      <path d="M0 210 L400 196 L400 300 L0 300 Z" fill="#d8c39b"/>
-      ${lanterns(250, 390, 110)}
-      <rect x="250" y="168" width="140" height="7" rx="2" fill="#efe8dc"/>
-      <path d="M214 262 C214 220 218 190 226 172 C234 190 238 220 238 262 Z" fill="#6b1f1a"/><circle cx="226" cy="160" r="10" fill="#d9a07c"/>
-      ${fig(150, 262, { tail: false, ribbons: ['hands'] })}${fig(180, 270, { tail: false, ribbons: ['sight'] })}${fig(120, 272, { tail: false, ribbons: ['walking'] })}
-      <path d="M220 160 C200 150 175 170 182 220" stroke="#ffd38a" stroke-width="2.5" fill="none"/>
-      <circle cx="182" cy="232" r="22" fill="none" stroke="#ffd38a" stroke-width="3" stroke-dasharray="90 200" transform="rotate(-90 182 232)"/></svg>`,
+    step: '4 / 5', title: 'Help each other through',
+    text: '<kbd>E</kbd> take hold of someone — they pull you along. <kbd>E</kbd> again to let go.<br><kbd>E</kbd> also pulls the <b>lever</b> at the Clam Gate (needs Hands).<br>Hold <kbd>Space</kbd> to <b>sing</b>: singing together pushes the jellyfish away.<br><kbd>Q</kbd> sends up a light: <b>here I am</b>.',
+    svg: `<svg viewBox="0 0 400 300">${bg('#0f5a96', '#2bb0e0')}
+      <path d="M0 250 L400 250 L400 300 L0 300 Z" fill="#e8d6c4"/>
+      <rect x="182" y="70" width="20" height="180" fill="#3f8f98"/><ellipse cx="192" cy="160" rx="16" ry="40" fill="#f0e2e6"/>
+      <rect x="96" y="208" width="6" height="42" fill="#ee8a9c"/><path d="M99 210 L116 186" stroke="#f6d6a0" stroke-width="4" stroke-linecap="round"/><circle cx="116" cy="186" r="6" fill="#fff1d8"/>
+      ${mer(124, 206, {})}${mer(260, 200, { glow: true })}${mer(296, 210, { glow: true })}
+      <circle cx="278" cy="205" r="38" fill="none" stroke="${C.glow}" stroke-width="2" opacity=".6"/><circle cx="278" cy="205" r="56" fill="none" stroke="${C.glow}" stroke-width="1.4" opacity=".3"/>
+      ${[[340, 120], [360, 170], [320, 90], [240, 110]].map(([x, y]) => `<g opacity=".8"><path d="M${x - 9} ${y} a9 8 0 0 1 18 0 Z" fill="#ffa6d6"/><path d="M${x - 5} ${y} l-2 14 M${x} ${y} l0 16 M${x + 5} ${y} l2 14" stroke="#ffa6d6" stroke-width="1.4"/></g>`).join('')}
+      <rect x="40" y="30" width="6" height="150" fill="${C.glow}" opacity=".35"/>${mer(43, 196, { s: .8 })}</svg>`,
   },
   {
-    step: '5 / 5',
-    title: 'Controls',
+    step: '5 / 5', title: 'Controls',
     text: `<div class="keys">
-      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>move</span>
-      <span>drag</span><span>look</span>
-      <span><kbd>Q</kbd></span><span>ask for help</span>
-      <span>hold <kbd>R</kbd></span><span>take a hand</span>
-      <span><kbd>E</kbd></span><span>give</span>
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>swim</span>
+      <span>drag</span><span>look around</span>
+      <span><kbd>E</kbd></span><span>choose · hold on · let go · lever</span>
+      <span>hold <kbd>Space</kbd></span><span>sing</span>
+      <span><kbd>Q</kbd></span><span>send up a light</span>
       <span><kbd>H</kbd></span><span>this screen</span>
-    </div><p style="margin:14px 0 0;color:#ffd38a">In the Deep, talk — people near you hear you.</p>`,
-    svg: `<svg viewBox="0 0 400 300"><rect width="400" height="300" fill="#081224"/>
-      ${[['Q', 70, 90, 1], ['W', 120, 90, 1], ['E', 170, 90, 1], ['R', 220, 90, 1], ['A', 82, 140, 1], ['S', 132, 140, 1], ['D', 182, 140, 1], ['H', 282, 140, 0]].map(([k, x, y, on]) => `<rect x="${x}" y="${y}" width="42" height="42" rx="8" fill="${on ? '#eef2f6' : '#1b2738'}" stroke="#3a4a60"/><text x="${x + 21}" y="${y + 28}" text-anchor="middle" font-family="Public Sans" font-weight="700" font-size="18" fill="${on ? '#0a0f16' : '#cfd9e4'}">${k}</text>`).join('')}
-      <rect x="110" y="200" width="200" height="40" rx="8" fill="#eef2f6"/><text x="210" y="226" text-anchor="middle" font-family="Public Sans" font-weight="700" font-size="15" fill="#0a0f16">SPACE</text>
-      <rect x="320" y="70" width="44" height="70" rx="22" fill="none" stroke="#cfd9e4" stroke-width="2"/><line x1="342" y1="70" x2="342" y2="96" stroke="#cfd9e4" stroke-width="2"/>
-      <circle cx="342" cy="190" r="16" fill="none" stroke="#ffd38a" stroke-width="2"/><rect x="336" y="178" width="12" height="18" rx="6" fill="#ffd38a"/><line x1="342" y1="200" x2="342" y2="212" stroke="#ffd38a" stroke-width="2"/></svg>`,
+    </div><p style="margin:14px 0 0;color:#bff6ff">Talk! People near you can hear you.</p>`,
+    svg: `<svg viewBox="0 0 400 300">${bg('#0c3f73', '#1e8fcf')}
+      ${[['W', 200, 110], ['A', 150, 160], ['S', 200, 160], ['D', 250, 160]].map(([k, x, y]) => `<rect x="${x - 22}" y="${y - 22}" width="44" height="44" rx="9" fill="none" stroke="#fff" stroke-width="2"/>${T(x, y + 6, k, { s: 18 })}`).join('')}
+      <rect x="70" y="214" width="260" height="38" rx="9" fill="none" stroke="#fff" stroke-width="2"/>${T(200, 239, 'SPACE · SING', { s: 13, ls: 2 })}
+      <rect x="40" y="96" width="44" height="44" rx="9" fill="none" stroke="#fff" stroke-width="2"/>${T(62, 124, 'Q', { s: 18 })}
+      <rect x="316" y="96" width="44" height="44" rx="9" fill="none" stroke="#fff" stroke-width="2"/>${T(338, 124, 'E', { s: 18 })}</svg>`,
   },
 ];
 

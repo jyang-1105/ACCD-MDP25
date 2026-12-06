@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morning Sky</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #000;
+    --soft: rgba(0, 0, 0, 0.5);
+    --line: rgba(0, 0, 0, 0.5);
+    --faint: rgba(0, 0, 0, 0.18);
+    --serif: "Newsreader", Georgia, serif;
+    --sans: "Newsreader", Georgia, serif;
+    --t: 2.8s;
+  }
+  body.night {
+    --ink: #fff;
+    --soft: rgba(255, 255, 255, 0.6);
+    --line: rgba(255, 255, 255, 0.6);
+    --faint: rgba(255, 255, 255, 0.22);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #fff; transition: background var(--t, 2.8s) ease; }
+  html.night { background: #05060c; }
+  body {
+    font-family: var(--sans); font-size: 15px; line-height: 1.45;
+    color: var(--ink); min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 28px 24px;
+    transition: color var(--t) ease;
+  }
+  #sky { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; display: block; }
+  .noGL #sky { display: none; }
+  .noGL.night { background: #05060c; }
+
+  header { width: 100%; display: flex; justify-content: space-between; align-items: baseline; }
+  header h1 { font: 400 20px var(--serif); letter-spacing: -0.01em; }
+  header span, .soft { color: var(--soft); transition: color var(--t); }
+
+  main { width: 100%; max-width: 540px; flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+
+  /* star map */
+  .orbit { width: min(400px, 92vw); margin-top: 20px; touch-action: none; cursor: grab; }
+  .orbit:active { cursor: grabbing; }
+  .orbit svg { width: 100%; height: auto; display: block; overflow: visible; user-select: none; }
+  .o-ring { fill: none; stroke: var(--line); stroke-width: 0.8; transition: stroke var(--t); }
+  .o-faint, .o-spoke { stroke: var(--faint); stroke-width: 0.6; transition: stroke var(--t); }
+  .o-house { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; transition: stroke var(--t); }
+  .o-tick { stroke: var(--line); stroke-width: 0.8; transition: stroke var(--t); }
+  .o-glyph { font-size: 13px; text-anchor: middle; dominant-baseline: central; fill: var(--soft); transition: fill var(--t); }
+  .o-num { font: 11px var(--serif); text-anchor: middle; dominant-baseline: central; fill: var(--faint); transition: fill var(--t); }
+  .o-num-on { fill: var(--ink); font-size: 15px; }
+  .o-star { fill: var(--ink); opacity: 0.25; animation: twinkle 5s ease-in-out infinite alternate; transition: fill var(--t); }
+  @keyframes twinkle { from { opacity: 0.08; } to { opacity: 0.55; } }
+  .o-planet { cursor: pointer; }
+  .o-planet-hit { fill: transparent; }
+  .o-planet-glyph { font-size: 14px; text-anchor: middle; dominant-baseline: central; fill: var(--ink); transition: fill var(--t); }
+  .o-planet:hover .o-planet-glyph, .o-planet:focus .o-planet-glyph { font-size: 18px; }
+  .o-planet:focus { outline: none; }
+  .o-sun { fill: none; stroke: var(--ink); stroke-width: 1.1; transition: stroke var(--t); }
+  .o-sun-dot { fill: var(--ink); transition: fill var(--t); }
+  .o-moon-hit { fill: transparent; }
+  .o-hold { fill: none; stroke: var(--ink); stroke-width: 2; transition: stroke var(--t); }
+  .o-moon-dark { fill: #111; }
+  .o-moon-lit { fill: #fafafa; }
+  .o-moon-edge { fill: none; stroke: var(--ink); stroke-width: 1; transition: stroke var(--t); }
+  .o-moon-live { cursor: pointer; animation: beckon 1.6s ease-in-out infinite; }
+  .o-moon:focus, .o-moon-live:focus { outline: none; }
+  @keyframes beckon { 50% { opacity: 0.55; } }
+  .info { min-height: 1.45em; margin-top: 4px; font-size: 15px; }
+
+  .omen { margin-top: 18px; font: 300 32px/1.18 var(--serif); letter-spacing: -0.015em; max-width: 15em; }
+    .where { margin-top: 12px; font-size: 14px; max-width: 30em; }
+
+  /* the ritual */
+  .step { margin-top: 30px; width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .step .say { font: 300 24px/1.3 var(--serif); }
+    .ask { margin-top: 18px; width: 100%; max-width: 420px; font: 300 22px var(--serif); text-align: center; color: var(--ink);
+         border: none; border-bottom: 1px solid var(--ink); background: none; padding: 6px 0 10px; border-radius: 0; }
+  .ask::placeholder { color: var(--soft); }
+  .ask:focus { outline: none; }
+  .breath { margin-top: 10px; font: 300 40px var(--serif); transition: opacity 1.2s; }
+  .btn {
+    margin-top: 26px; padding: 13px 30px;
+    font: 400 16px var(--sans); color: var(--ink); background: transparent;
+    border: 1px solid var(--ink); border-radius: 999px; cursor: pointer;
+    transition: background .25s, color .25s, border-color var(--t);
+  }
+  .btn:hover:not(:disabled) { background: var(--ink); color: #fff; }
+  body.night .btn:hover:not(:disabled) { color: #000; }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn:focus-visible, .link:focus-visible, input:focus-visible, select:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 4px; }
+  .link { font: inherit; background: none; border: none; color: var(--soft); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; transition: color var(--t); }
+  .link:hover { color: var(--ink); }
+  .row { margin-top: 14px; display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; }
+
+  /* the reading */
+  .reading { margin-top: 30px; max-width: 32em; }
+  .asked { font: 300 18px var(--serif); color: var(--soft); margin-bottom: 18px; transition: color var(--t); }
+  .main { font: 300 23px/1.55 var(--serif); }
+  .reading span.w { opacity: 0; filter: blur(8px); animation: surface 1.4s ease forwards; }
+  @keyframes surface { to { opacity: 1; filter: blur(0); } }
+  .extra { margin-top: 30px; display: grid; grid-template-columns: 88px 1fr; gap: 14px 18px; text-align: left; }
+  .extra dt { color: var(--soft); padding-top: 4px; transition: color var(--t); }
+  .extra dd { font: 300 18px/1.45 var(--serif); }
+  .meta { margin-top: 26px; color: var(--soft); transition: color var(--t); }
+
+  /* what to do today */
+  .guide { margin-top: 40px; width: 100%; max-width: 440px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 28px; text-align: left; }
+  .guide h2 { font: 400 14px var(--sans); color: var(--soft); margin-bottom: 6px; transition: color var(--t); }
+  .guide ul { list-style: none; font: 300 18px/1.35 var(--serif); }
+  .guide li + li { margin-top: 2px; }
+  .sunpath { width: 100%; height: auto; display: block; margin-bottom: 10px; overflow: visible; }
+  .sp-line { fill: none; stroke: var(--ink); stroke-width: 1; transition: stroke var(--t); }
+  .sp-under { fill: none; stroke: var(--faint); stroke-width: 1; stroke-dasharray: 2 3; transition: stroke var(--t); }
+  .sp-horizon { stroke: var(--line); stroke-width: 0.8; transition: stroke var(--t); }
+  .sp-sun { fill: var(--ink); transition: fill var(--t); }
+  .sp-ring { fill: none; stroke: var(--ink); stroke-width: 0.8; opacity: 0.5; transition: stroke var(--t); }
+  .sp-label { font: 12px var(--serif); fill: var(--soft); text-anchor: middle; transition: fill var(--t); }
+  .guide .wide { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid var(--line); transition: border-color var(--t); }
+  .guide .wide p { font: 300 18px/1.4 var(--serif); }
+  .guide .wide p + p { margin-top: 8px; color: var(--soft); font: 400 15px/1.5 var(--sans); transition: color var(--t); }
+
+  /* birthday */
+  .field { margin: 28px auto 0; width: 100%; max-width: 360px; display: grid; grid-template-columns: 1.6fr 1fr 1.2fr; gap: 16px; }
+  .field input, .field select {
+    font: 300 24px var(--serif); text-align: center; width: 100%; padding: 6px 0 8px;
+    border: none; border-bottom: 1px solid var(--ink); border-radius: 0; background: none; color: var(--ink);
+    appearance: none; -webkit-appearance: none; text-align-last: center;
+  }
+  .field input::placeholder { color: var(--soft); }
+  .field select.empty { color: var(--soft); }
+  .hint { margin-top: 10px; min-height: 1.4em; font-size: 15px; }
+
+  .actions { margin-top: 44px; display: flex; gap: 28px; justify-content: center; }
+  footer { width: 100%; margin-top: 40px; display: flex; justify-content: space-between; color: var(--soft); transition: color var(--t); }
+  footer a { color: inherit; text-underline-offset: 3px; }
+  .hidden { display: none !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reading span.w { animation: none; opacity: 1; filter: none; }
+    .o-star, .o-moon-live { animation: none; }
+  }
+  @media (max-width: 480px) { .omen { font-size: 27px; } .main { font-size: 20px; } .extra { grid-template-columns: 1fr; gap: 4px; } .extra dd { margin-bottom: 12px; } }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<header>
+  <h1>Morning Sky</h1>
+  <span id="today"></span>
+</header>
+
+<main>
+  <div class="orbit"><svg id="orbit" role="img" aria-label="Today's Moon and planets across the twelve houses"></svg></div>
+  <p class="info soft" id="info">Drag the ring to turn it. Tap a planet to see where it stands.</p>
+
+  <!-- first visit -->
+  <section id="setup" class="hidden">
+    <p class="omen">Tell the sky the day <span id="whoBorn">you were</span> born.</p>
+    <p class="where soft">Each morning a small oracle, taught on twelve thousand horoscopes, writes a single reading. The Moon decides what it speaks of.</p>
+    <div class="field">
+      <select id="bMonth" aria-label="Birth month"><option value="">Month</option></select>
+      <input id="bDay" inputmode="numeric" maxlength="2" placeholder="Day" aria-label="Birth day">
+      <input id="bYear" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Birth year">
+    </div>
+    <p class="hint soft" id="hint"></p>
+    <button class="btn" id="save">Begin</button>
+  </section>
+
+  <!-- daily -->
+  <section id="daily" class="hidden">
+    <p class="omen" id="omen"></p>
+    <p class="where soft" id="where"></p>
+
+    <div class="step" id="stBegin">
+      <button class="btn" id="begin" disabled>The oracle is waking</button>
+    </div>
+
+    <div class="step hidden" id="stAsk">
+      <p class="say">What would you like to ask the sky?</p>
+      <input class="ask" id="question" maxlength="120" placeholder="Say it in a few words" autocomplete="off">
+      <button class="btn" id="asked">Ask</button>
+      <div class="row"><button class="link" id="noQuestion">I have no question today</button></div>
+    </div>
+
+    <div class="step hidden" id="stBreathe">
+      <p class="say">Breathe with the light.</p>
+      <p class="breath" id="breath">in</p>
+      <p class="soft" id="breathCount"></p>
+    </div>
+
+    <div class="step hidden" id="stHold">
+      <p class="say">Now press and hold the Moon until the sky answers.</p>
+      <p class="soft" style="margin-top:8px">On a keyboard, hold the space bar.</p>
+    </div>
+
+    <div class="reading hidden" id="reading">
+      <p class="asked hidden" id="askedEcho"></p>
+      <p class="main" id="mainText"></p>
+      <dl class="extra" id="extra"></dl>
+      <p class="meta" id="meta"></p>
+      <button class="btn hidden" id="card">Save as an image</button>
+    </div>
+
+    <div class="guide">
+      <div><h2>Lean into</h2><ul id="lean"></ul></div>
+      <div><h2>Leave for another day</h2><ul id="leave"></ul></div>
+      <div class="wide"><svg class="sunpath" id="sunPath" viewBox="0 0 440 100" aria-hidden="true"></svg><p id="sunText"></p><p id="sunNote"></p></div>
+      <div class="wide"><p id="phaseAdvice"></p><p id="ingress"></p></div>
+    </div>
+
+    <div class="actions">
+      <button class="link" id="other">Read for someone else</button>
+      <button class="link hidden" id="back">Return to your sky</button>
+      <button class="link" id="change">Change birthday</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>The sky gives one reading a day</span>
+  <a href="about.html">About</a>
+</footer>
+
+<script type="module">
+import { GPT } from "./js/gpt.js";
+import { cast, moonLongitude, moonPhase, mulberry32, hashString, dateKey, nextIngress, planetLongitudes, sunPosition, sunDay, compass, SIGNS, GLYPHS } from "./js/astro.js";
+import { drawOrbit } from "./js/orbit.js";
+import { Sky } from "./js/sky.js";
+import { makeCard } from "./js/card.js";
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const ORD = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"];
+
+// for testing: index.html?reset forgets the saved birthday and readings on this browser
+if (new URLSearchParams(location.search).has("reset")) {
+  try { Object.keys(localStorage).filter((k) => k.startsWith("ad.")).forEach((k) => localStorage.removeItem(k)); } catch {}
+  history.replaceState(null, "", location.pathname);
+}
+
+// ---------- words ----------
+const OMEN = {
+  1: "The light falls on you today. Let yourself be seen.",
+  2: "Count what you hold. It is more than you think.",
+  3: "Say the thing. Today, words travel.",
+  4: "Go home, in whatever way you can.",
+  5: "Follow what delights you.",
+  6: "Small tasks, done with care, will steady you.",
+  7: "Someone stands across from you. Look at them.",
+  8: "Something hidden wants to surface. Let it.",
+  9: "Look past the horizon.",
+  10: "Your work is watched today. Make it worth watching.",
+  11: "Your people are near. Reach for them.",
+  12: "Rest. Let the day come to you.",
+};
+const DO = {
+  1: [["Showing up as yourself", "First moves", "A new haircut, a new look"], ["Waiting for permission", "Hiding in the back"]],
+  2: [["Checking your budget", "Buying something that lasts", "Valuing your own time"], ["Impulse spending", "Lending money"]],
+  3: [["Sending the message", "Short trips", "Writing it down"], ["Gossip", "Signing in a hurry"]],
+  4: [["Cooking at home", "Tidying your room", "Calling your family"], ["Late nights out", "Big public moves"]],
+  5: [["Making something", "A date", "Play for its own sake"], ["Overworking", "Risky bets"]],
+  6: [["Errands and lists", "Moving your body", "Going to bed on time"], ["Skipping meals", "Taking on extra tasks"]],
+  7: [["Talking it through", "Time with one person", "Meeting halfway"], ["Going it alone", "Keeping score"]],
+  8: [["An honest conversation", "Sorting shared money", "Research"], ["Snooping", "Power struggles"]],
+  9: [["Studying", "Planning a trip", "Asking the big question"], ["Getting lost in details", "Staying in your bubble"]],
+  10: [["Presenting your work", "Asking for what you are owed", "Long-term plans"], ["Slacking off", "Complaining in public"]],
+  11: [["Group plans", "Reaching out to a friend", "Meeting new people"], ["Isolating", "Comparing yourself"]],
+  12: [["Sleep", "Journaling", "Quiet time alone"], ["Big decisions", "Crowded rooms"]],
+};
+const PHASE = {
+  "new moon": "An unseen new Moon", "waxing crescent": "A young crescent Moon",
+  "first quarter": "A half Moon, growing", "waxing gibbous": "A swelling Moon",
+  "full moon": "A full Moon", "waning gibbous": "A Moon just past full",
+  "last quarter": "A half Moon, fading", "waning crescent": "A thin, fading Moon",
+};
+const PHASE_ADVICE = {
+  "new moon": "Plant something. Write down what you want before you go to sleep.",
+  "waxing crescent": "Begin. Small first steps take root now.",
+  "first quarter": "Push through. Decide, then act on it.",
+  "waxing gibbous": "Refine. Adjust what you have already started.",
+  "full moon": "Things come to light. Finish, celebrate, notice what you feel.",
+  "waning gibbous": "Share what you know, and give thanks for it.",
+  "last quarter": "Clear out what is not working.",
+  "waning crescent": "Rest and release. Not a day to start something new.",
+};
+const LABEL = { love: "Love", career: "Work", wellness: "Body", general: "The day", birthday: "Birthday" };
+
+// the question decides the subject when it names one, the way the class demo matched hexagram keywords
+const TOPIC_WORDS = {
+  love: ["love", "crush", "date", "dating", "relationship", "boyfriend", "girlfriend", "partner", "ex", "him", "her", "heart", "marry", "kiss", "feelings", "text me", "like me"],
+  career: ["work", "job", "internship", "career", "boss", "interview", "money", "school", "class", "grade", "project", "portfolio", "study", "exam", "office", "client", "deadline"],
+  wellness: ["health", "sleep", "tired", "body", "gym", "workout", "stress", "anxious", "anxiety", "sick", "eat", "food", "rest", "energy", "mood", "calm"],
+};
+function topicFromQuestion(q) {
+  const s = " " + q.toLowerCase().replace(/[^a-z' ]/g, " ") + " ";
+  let best = null, n = 0;
+  for (const [topic, words] of Object.entries(TOPIC_WORDS)) {
+    const hits = words.filter((w) => s.includes(" " + w + " ")).length;
+    if (hits > n) { best = topic; n = hits; }
+  }
+  return best;
+}
+
+// ---------- setup ----------
+const now = new Date();
+$("today").textContent = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+const sky = new Sky($("sky"));
+if (!sky.gl) document.body.classList.add("noGL");
+
+let model = null, guest = null, orbit = null, current = null;
+
+GPT.load("./model/").then((m) => {
+  model = m;
+  if (new URLSearchParams(location.search).has("selftest") && m.meta.test) {
+    const out = m.prime(m.encode(m.meta.test.prompt));
+    let d = 0;
+    m.meta.test.last_logits.forEach((v, i) => (d = Math.max(d, Math.abs(v - out[i]))));
+    console.log("selftest: largest difference from PyTorch =", d);
+  }
+  ready();
+}).catch((e) => {
+  console.error(e);
+  $("begin").textContent = "The oracle could not wake. Refresh the page.";
+});
+
+const birth = () => guest || store.get("ad.birth");
+const readingKey = (b) => `ad.reading.${b}.${dateKey(now)}`;
+const show = (id) => ["setup", "daily"].forEach((s) => $(s).classList.toggle("hidden", s !== id));
+const step = (id) => ["stBegin", "stAsk", "stBreathe", "stHold"].forEach((s) => $(s).classList.toggle("hidden", s !== id));
+const setNight = (on) => {
+  document.body.classList.toggle("night", on);
+  document.documentElement.classList.toggle("night", on); // the page itself darkens too, even if the light can't be drawn
+  sky.set({ night: on ? 1 : 0 });
+};
+const info = (t) => ($("info").textContent = t);
+
+// ---------- the real Sun ----------
+// where the reader stands: their location if they allow it, otherwise a guess from the time zone
+function place() {
+  const saved = store.get("ad.place");
+  if (saved) return saved;
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  if (tz === "America/Los_Angeles") return { lat: 34.05, lon: -118.24, label: "Los Angeles" };
+  return { lat: 35, lon: -new Date().getTimezoneOffset() / 4, label: "your time zone" };
+}
+function askPlace() {
+  if (store.get("ad.place") || !navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition((pos) => {
+    store.set("ad.place", { lat: +pos.coords.latitude.toFixed(2), lon: +pos.coords.longitude.toFixed(2), label: "where you are" });
+    updateSun();
+  }, () => {}, { maximumAge: 3600000, timeout: 10000 });
+}
+const timeOf = (d) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+// rising: clearest. falling: hazier as it sinks. dark: the oracle dreams.
+function sunState(at = new Date()) {
+  const pl = place();
+  const pos = sunPosition(at, pl.lat, pl.lon);
+  const day = sunDay(at, pl.lat, pl.lon);
+  let light, haze;
+  if (pos.alt < -0.833) { light = "dark"; haze = 0.35; }
+  else if (at < day.noon) { light = "rising"; haze = 0; }
+  else { light = "falling"; haze = 0.1 + 0.2 * (1 - Math.max(0, pos.alt) / Math.max(day.maxAlt, 1)); }
+  return { pl, pos, day, light, haze };
+}
+
+function updateSun() {
+  const s = sunState();
+  sky.setSun(s.pos.alt, s.pos.az);
+
+  // the Sun's path across today, and where it is now
+  const svg = $("sunPath");
+  const W = 440, H0 = 74, scale = 56 / Math.max(s.day.maxAlt, 10);
+  const x = (t) => ((t.getHours() * 60 + t.getMinutes()) / 1440) * W;
+  const y = (a) => Math.min(96, H0 - a * scale);
+  const above = [], below = [];
+  for (const [t, a] of s.day.path) (a >= 0 ? above : below).push(`${x(t).toFixed(1)},${y(a).toFixed(1)}`);
+  let out = `<line x1="0" y1="${H0}" x2="${W}" y2="${H0}" class="sp-horizon"/>`;
+  out += `<polyline points="${below.join(" ")}" class="sp-under"/>`;
+  if (above.length) out += `<polyline points="${above.join(" ")}" class="sp-line"/>`;
+  const now = new Date();
+  out += `<circle cx="${x(now)}" cy="${y(s.pos.alt)}" r="9" class="sp-ring"/><circle cx="${x(now)}" cy="${y(s.pos.alt)}" r="4.5" class="sp-sun"/>`;
+  for (const [t, name] of [[s.day.rise, "rise"], [s.day.noon, "noon"], [s.day.set, "set"]]) {
+    if (!t) continue;
+    const ty = name === "noon" ? y(s.day.maxAlt) - 10 : H0 + 16;
+    out += `<text x="${x(t)}" y="${ty}" class="sp-label">${name} ${timeOf(t)}</text>`;
+  }
+  svg.innerHTML = out;
+
+  const deg = Math.abs(Math.round(s.pos.alt));
+  const where = s.pl.label === "where you are" ? "" : ` (worked out for ${s.pl.label})`;
+  if (s.light === "dark") {
+    $("sunText").textContent = `The sun is ${deg}° below the horizon. Readings drawn in the dark are dreamier.`;
+    $("sunNote").textContent = `It rises at ${s.day.rise ? timeOf(s.day.rise) : "dawn"}${where}.`;
+  } else {
+    $("sunText").textContent = s.light === "rising"
+      ? `The sun is ${deg}° up and climbing, in the ${compass(s.pos.az)}. Now is the clearest time to ask.`
+      : `The sun is ${deg}° up and sinking, in the ${compass(s.pos.az)}. The lower it gets, the hazier the reading.`;
+    $("sunNote").textContent = `It rose at ${timeOf(s.day.rise)} and sets at ${timeOf(s.day.set)}${where}.`;
+  }
+  return s;
+}
+setInterval(updateSun, 60000);
+
+function setup(isGuest) {
+  const noon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  const p = moonPhase(noon);
+  orbit = drawOrbit($("orbit"), {
+    startLon: 0, moonLon: moonLongitude(noon), phaseAngle: p.angle, house: null, sunLon: null,
+    planets: planetLongitudes(noon), seed: 7, onInfo: info,
+  });
+  sky.follow(orbit.moon);
+  sky.set({ bright: p.illumination, turb: 0.3, stir: 0, pulse: 0 });
+  setNight(false);
+  $("whoBorn").textContent = isGuest ? "they were" : "you were";
+  const sunNow = updateSun();
+  setNight(sunNow.light === "dark");
+  show("setup");
+}
+
+function start() {
+  const b = birth();
+  if (!b) return setup(false);
+  show("daily");
+  const c = cast(b, now);
+  current = c;
+  const noon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  orbit = drawOrbit($("orbit"), {
+    startLon: c.sun * 30, moonLon: c.moonLon, phaseAngle: c.phase.angle, house: c.house, sunLon: c.sunLon,
+    planets: planetLongitudes(noon), seed: hashString(b), onInfo: info,
+  });
+  sky.follow(orbit.moon);
+  sky.set({ bright: c.phase.illumination, turb: (0.5 * c.phase.illumination + sunState().haze) / 0.85, stir: 0, pulse: 0 });
+  info("Drag the ring to turn it. Tap a planet to see where it stands.");
+
+  const whose = guest ? "their" : "your";
+  $("omen").innerHTML = c.isBirthday ? "It is the day you arrived. The sky turns toward you." : OMEN[c.house];
+  $("where").textContent = `${PHASE[c.phase.name]} in ${cap(c.moonName)}, crossing ${whose} ${ORD[c.house]} house.`;
+
+  const [lean, leave] = DO[c.house];
+  $("lean").innerHTML = lean.map((x) => `<li>${x}</li>`).join("");
+  $("leave").innerHTML = leave.map((x) => `<li>${x}</li>`).join("");
+  $("phaseAdvice").textContent = PHASE_ADVICE[c.phase.name];
+  const ing = nextIngress(now);
+  const q = new Date(Math.round(ing.time.getTime() / 900000) * 900000);
+  const sameDay = dateKey(q) === dateKey(now);
+  const when = sameDay ? (q.getHours() >= 17 ? "tonight" : "today") : "on " + q.toLocaleDateString("en-US", { weekday: "long" });
+  $("ingress").textContent = `The Moon moves into ${cap(SIGNS[ing.sign])} ${when} around ${q.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}, and the day's subject changes with it.`;
+
+  $("other").classList.toggle("hidden", !!guest);
+  $("back").classList.toggle("hidden", !guest);
+
+  const sunNow = updateSun();
+  const saved = store.get(readingKey(b));
+  if (saved) {
+    setNight(true);
+    step(null);
+    render(saved, true);
+  } else {
+    setNight(sunNow.light === "dark"); // after dark the page is already night
+    $("reading").classList.add("hidden");
+    step("stBegin");
+    ready();
+  }
+}
+
+function ready() {
+  if (!model) return;
+  $("begin").disabled = false;
+  $("begin").textContent = guest ? "Begin their ritual" : "Begin today's ritual";
+}
+
+// ---------- the ritual ----------
+$("begin").onclick = () => { askPlace(); step("stAsk"); $("question").value = ""; $("question").focus(); };
+$("question").addEventListener("keydown", (e) => { if (e.key === "Enter") $("asked").click(); });
+$("asked").onclick = () => ritual($("question").value.trim());
+$("noQuestion").onclick = () => ritual("");
+
+async function ritual(question) {
+  // breathe: the light swells and settles twice
+  step("stBreathe");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for (let i = 1; i <= 2; i++) {
+    $("breathCount").textContent = `${i} of 2`;
+    $("breath").textContent = "in";
+    sky.set({ pulse: 1 });
+    await sleep(still ? 1500 : 4000);
+    $("breath").textContent = "out";
+    sky.set({ pulse: 0 });
+    await sleep(still ? 1500 : 4000);
+  }
+
+  // hold the Moon
+  step("stHold");
+  await orbit.awaitHold(2600);
+  step(null);
+  await draw(question);
+}
+
+function surface(el, text, stagger = 0) {
+  text.split(/(\s+)/).forEach((w, i) => {
+    const s = document.createElement("span");
+    s.className = "w";
+    s.textContent = w;
+    if (stagger) s.style.animationDelay = `${i * stagger}ms`;
+    el.appendChild(s);
+  });
+}
+
+function tidy(raw, maxSentences = 99) {
+  let t = raw.split(/\n\n|\n@|@/)[0].replace(/\s+/g, " ").trim();
+  const ends = [...t.matchAll(/[.!?](?=\s|$)/g)].map((m) => m.index);
+  if (ends.length > maxSentences) t = t.slice(0, ends[maxSentences - 1] + 1);
+  else if (!/[.!?]$/.test(t) && ends.length && ends[ends.length - 1] > 40) t = t.slice(0, ends[ends.length - 1] + 1);
+  else if (!/[.!?]$/.test(t)) t = t.replace(/[\s,;:]+\S*$/, "") + "…"; // trails off
+  return t;
+}
+
+async function generateInto(el, prompt, opts, maxSentences) {
+  let raw = "", shown = "";
+  for await (const ch of model.generate(prompt, opts)) {
+    raw += ch;
+    if (/\n\n|\n@/.test(raw)) break;
+    const flat = raw.replace(/\s+/g, " ");
+    const cut = flat.lastIndexOf(" ");
+    if (cut > shown.length) {
+      surface(el, flat.slice(shown.length, cut + 1));
+      shown = flat.slice(0, cut + 1);
+      await sleep(55);
+    }
+  }
+  const final = tidy(raw, maxSentences);
+  const said = shown.trim();
+  if (final.startsWith(said)) surface(el, final.slice(said.length));
+  else { el.innerHTML = ""; surface(el, final); }
+  return final;
+}
+
+async function draw(question) {
+  const b = birth();
+  const c = cast(b, new Date());
+  const asked = topicFromQuestion(question);
+  const topic = c.isBirthday ? "birthday" : asked || c.topic;
+  const rand = mulberry32(hashString(`${b}|${c.date}|${question.toLowerCase()}`));
+  const sun = sunState();
+  // the Moon sets how wild the model is; the Sun adds haze as it sinks or sets
+  const temperature = Math.round((0.75 + 0.5 * c.phase.illumination + sun.haze) * 100) / 100;
+  const opts = { temperature, topK: 10, rand };
+
+  // day turns to night, and the light is stirred
+  setNight(true);
+  sky.set({ stir: 1 });
+  await sleep(1800);
+
+  $("reading").classList.remove("hidden");
+  $("askedEcho").classList.toggle("hidden", !question);
+  $("askedEcho").textContent = question ? `You asked: “${question}”` : "";
+  $("mainText").innerHTML = "";
+  $("extra").innerHTML = "";
+  $("meta").textContent = "";
+  $("card").classList.add("hidden");
+
+  const main = await generateInto($("mainText"), `@${c.sunName}/${topic}\n`, { ...opts, maxChars: 380 }, 4);
+  sky.set({ stir: 0.35 });
+
+  const others = ["love", "career", "wellness", "general"].filter((t) => t !== topic).slice(0, 3);
+  const extra = [];
+  for (const t of others) {
+    const dt = document.createElement("dt");
+    dt.textContent = LABEL[t];
+    const dd = document.createElement("dd");
+    $("extra").append(dt, dd);
+    extra.push([LABEL[t], await generateInto(dd, `@${c.sunName}/${t}\n`, { ...opts, maxChars: 200 }, 2)]);
+  }
+  sky.set({ stir: 0 });
+
+  const reading = {
+    question, topic, main, extra,
+    drawnAt: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+    number: 1 + Math.floor(rand() * 9),
+    temperature,
+    light: sun.light,
+    sunAlt: Math.round(sun.pos.alt),
+    sky: { moon: c.moonName, phase: c.phase.name, house: c.house, sun: c.sunName },
+  };
+  store.set(readingKey(b), reading);
+  render(reading, false);
+}
+
+function render(r, reveal) {
+  step(null);
+  $("reading").classList.remove("hidden");
+  if (reveal) {
+    $("askedEcho").classList.toggle("hidden", !r.question);
+    $("askedEcho").textContent = r.question ? `You asked: “${r.question}”` : "";
+    $("mainText").innerHTML = "";
+    surface($("mainText"), r.main, 22);
+    $("extra").innerHTML = "";
+    for (const [label, text] of r.extra || []) {
+      const dt = document.createElement("dt"); dt.textContent = label;
+      const dd = document.createElement("dd"); surface(dd, text, 22);
+      $("extra").append(dt, dd);
+    }
+  }
+  const subject = r.question && r.topic !== current.topic && r.topic !== "birthday"
+    ? ` Your question turned the reading toward ${LABEL[r.topic].toLowerCase()}.` : "";
+  const when = {
+    rising: `Drawn at ${r.drawnAt}, while the sun was climbing, when the sky is clearest.`,
+    falling: `Drawn at ${r.drawnAt}, after the sun had turned, so a little hazy.`,
+    dark: `Drawn at ${r.drawnAt}, with the sun below the horizon, when the oracle dreams.`,
+  }[r.light] || `Drawn at ${r.drawnAt}.`;
+  $("meta").textContent = when + subject + ` Your number is ${r.number}.`;
+  $("card").classList.remove("hidden");
+  $("card").onclick = async () => {
+    const c = current;
+    const canvas = await makeCard({
+      sky: sky.gl ? $("sky") : null,
+      date: now.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }),
+      who: `${GLYPHS[c.sun]} ${cap(c.sunName)}   Moon in ${cap(c.moonName)}, ${ORD[c.house]} house`,
+      question: r.question, omen: $("omen").textContent, where: $("where").textContent,
+      main: r.main, extra: r.extra || [], number: r.number,
+    });
+    canvas.toBlob((blob) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `morning-sky-${dateKey(now)}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    });
+  };
+}
+
+// ---------- birthday ----------
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+MONTHS.forEach((m, i) => $("bMonth").add(new Option(m, String(i + 1).padStart(2, "0"))));
+$("bMonth").classList.add("empty");
+$("bMonth").onchange = () => $("bMonth").classList.toggle("empty", !$("bMonth").value);
+function readBirth() {
+  const m = $("bMonth").value, d = parseInt($("bDay").value, 10), y = parseInt($("bYear").value, 10);
+  if (!m) return [null, "Choose the month you were born."];
+  const days = new Date(y || 2000, +m, 0).getDate();
+  if (!(d >= 1 && d <= days)) return [null, `The day should be between 1 and ${days}.`];
+  if (!(y >= 1900 && y <= new Date().getFullYear())) return [null, "Enter the year as four digits, like 2001."];
+  return [`${y}-${m}-${String(d).padStart(2, "0")}`, ""];
+}
+function clearBirth() {
+  $("bMonth").value = ""; $("bMonth").classList.add("empty"); $("bDay").value = ""; $("bYear").value = ""; $("hint").textContent = "";
+}
+$("save").onclick = () => {
+  const [v, problem] = readBirth();
+  $("hint").textContent = problem;
+  if (!v) return;
+  if (guest === "") guest = v;
+  else store.set("ad.birth", v);
+  start();
+};
+$("change").onclick = () => { guest = null; store.set("ad.birth", null); clearBirth(); setup(false); };
+$("other").onclick = () => { guest = ""; clearBirth(); setup(true); };
+$("back").onclick = () => { guest = null; start(); };
+
+start();
+</script>
+</body>
+</html>
