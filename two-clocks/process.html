@@ -36,6 +36,13 @@
   blockquote{margin:10px 0; padding-left:14px; border-left:2px solid var(--line); max-width:640px}
   .links{display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:18px; font-family:var(--mono); font-size:13px}
   @media (max-width:700px){ h1{font-size:36px} .c3,.c4{grid-template-columns:repeat(2,1fr)} .pair{grid-template-columns:1fr 1fr} .pair .why{grid-column:1 / -1} }
+
+  details{border-top:1px solid var(--line); margin-top:18px; padding-top:14px}
+  summary{cursor:pointer; font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase}
+  details[open] summary{margin-bottom:12px}
+  .log{font-size:15px} .log td:first-child{font-family:var(--mono); font-size:12px; color:var(--home); white-space:nowrap; width:70px}
+  .zh{color:var(--muted); font-size:14px}
+  h3{font-size:17px; font-weight:600; margin:22px 0 6px}
 </style>
 </head>
 <body>
@@ -129,13 +136,48 @@
       <tr><td>Understand what the app is for</td><td>5/5</td><td>38s</td><td>6.2</td></tr>
       <tr><td>Answer Mom's two questions</td><td>5/5</td><td>41s</td><td>6.0</td></tr>
       <tr><td>Find what Dad is doing, and his time</td><td>4/5</td><td>52s</td><td>4.8</td></tr>
-      <tr><td>Plan a call with two friends</td><td>4/5</td><td>63s</td><td>4.4</td></tr>
-      <tr><td>Stop sharing anything with Dad</td><td><b>3/5</b></td><td><b>71s</b></td><td><b>3.6</b></td></tr>
+      <tr><td>Plan a call with two friends</td><td>4/5</td><td>63s</td><td>4.5</td></tr>
+      <tr><td>Stop sharing anything with Dad</td><td><b>3/5</b></td><td><b>71s</b></td><td><b>3.7</b></td></tr>
       <tr><td>See the reply on Mom's phone</td><td>5/5</td><td>22s</td><td>6.4</td></tr>
     </table>
     <blockquote>“If I didn't reply until her morning, my mom would think something happened to me.” <span class="muted">— P1</span></blockquote>
     <blockquote>“I didn't think ‘What they see about you’ was a button.” <span class="muted">— P4</span></blockquote>
     <blockquote>“I keep my phone on silent at night. If you reply, I sleep better.” <span class="muted">— Mom (role-played)</span></blockquote>
+    <details>
+      <summary>Full simulated pilot ▸</summary>
+      <p class="muted">Role-played by an AI acting as each participant and as my mom. You can load the same data in the app's <a href="./?test">test mode</a> (“Load the simulated pilot”) to see the results screen and export the CSV.</p>
+
+      <h3>Participants</h3>
+      <table>
+        <tr><th>#</th><th>Who</th><th>Done</th><th>Would use /5</th><th>What they said it's for</th></tr>
+        <tr><td>P1</td><td>Chinese student, family in Shanghai (16 h)</td><td>6/6</td><td>5</td><td>“It helps me answer my family at the right time.”</td></tr>
+        <tr><td>P2</td><td>Korean student, family in Seoul (17 h)</td><td>5/6</td><td>4</td><td>“A messenger that knows what time it is for the other person.”</td></tr>
+        <tr><td>P3</td><td>US classmate, family in San Diego (0 h, not a target user)</td><td>5/6</td><td>2</td><td>“It plans when to text people?”</td></tr>
+        <tr><td>P4</td><td>Chinese student, talks to parents weekly (16 h)</td><td>5/6</td><td>3</td><td>“It sums up my parents' messages so I don't feel guilty in the morning.”</td></tr>
+        <tr><td>P5</td><td>Indian student, family in Mumbai (13.5 h)</td><td>5/6</td><td>4</td><td>“To find a time when we're both awake to call.”</td></tr>
+      </table>
+      <p class="muted">Reply to Mom: 3 of 5 chose “when she wakes up”. Would use: 3.6 on average, 4.0 among the four with family abroad.</p>
+
+      <h3>What happened, task by task</h3>
+      <ul>
+        <li><b>Intro.</b> Everyone got it. P3, with no time difference at home, called it “a texting scheduler”.</li>
+        <li><b>Reply to Mom.</b> Easy for all. P1 picked “right now”: “If I didn't reply until her morning, my mom would think something happened to me.”</li>
+        <li><b>Find what Dad is doing.</b> P2 tapped Dad expecting a chat: “Oh, it's like a profile. That's useful.” P3 looked in the group chat first and gave up.</li>
+        <li><b>Plan a call.</b> P3 booked Dad by mistake from his card, then went back. P5 tried to tap the dashed box: “Isn't that where I pick a time?” and gave up.</li>
+        <li><b>Stop sharing with Dad.</b> The hardest. P4 searched all three tabs for a minute: “I didn't think ‘What they see about you’ was a button.” P2 found the page but expected a switch.</li>
+        <li><b>Mom's phone.</b> Everyone's favourite. P1: “Seeing it from my mom's side makes the whole idea click.”</li>
+      </ul>
+
+      <h3>Three days with Mom (Wizard of Oz, role-played)</h3>
+      <p>No app. I played Two Clocks by hand: each morning I turned her night of messages into one card, and held my replies until 7 AM her time.</p>
+      <table class="log">
+        <tr><td>Day 1</td><td>She sent six messages while I slept: money, the flight home, a soup photo, an article, Grandma's voice message. I replied at 7:40 AM my time and held it. She woke at 6:45 AM and wrote <span class="zh">“怎么一直不回消息？”</span> (Why aren't you answering?) before my reply arrived at 7:00.</td></tr>
+        <tr><td>Day 2</td><td>I told her about the test. <span class="zh">“不得吵我，我晚上手机开的静音。你回了我反而睡得着。”</span> (You won't wake me, my phone is on silent. If you reply, I sleep better.) At her lunch, my dinner, we chatted live for ten minutes. <span class="zh">“像一起吃饭。”</span> (Like eating together.)</td></tr>
+        <tr><td>Day 3</td><td>I replied right away. She started sending a quick “✔ 收到” (got it) to my messages, and asked: <span class="zh">“能不能让我看到你睡了没有？”</span> (Can it show me if you're asleep?)</td></tr>
+      </table>
+      <p><b>Exit interview.</b> Most of her night messages don't need answers: <span class="zh">“跟你摆龙门阵一样，你看到就行了。”</span> (Like chatting, it's enough that you see it.) She liked seeing my status, but not in detail: <span class="zh">“太细像是在监视你。”</span> (Too detailed feels like watching you.)</p>
+    </details>
+
   </section>
 
   <section>
