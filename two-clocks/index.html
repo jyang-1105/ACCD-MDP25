@@ -154,6 +154,16 @@
   table.res th{font-family:var(--mono); font-weight:500; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); text-align:left; padding:6px 4px; border-bottom:1px solid var(--line)}
   table.res td{padding:8px 4px; border-bottom:1px solid var(--line); vertical-align:top}
   .script{background:#f7f6f2; border-radius:4px; padding:12px 14px; font-size:14px; line-height:20px; margin-top:8px}
+
+  .seg{display:grid; grid-template-columns:repeat(3,1fr); border:1px solid var(--line); border-radius:4px; overflow:hidden; margin-top:8px}
+  .seg button{padding:8px 4px; font-size:13px; text-align:center; border-left:1px solid var(--line)}
+  .seg button:first-child{border-left:0}
+  .seg button.on{background:var(--ink); color:var(--white)}
+  .switch{width:38px; height:22px; border-radius:11px; background:var(--line); position:relative; flex:none; transition:.2s}
+  .switch::after{content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:var(--white); transition:.2s}
+  .switch.on{background:var(--ink)} .switch.on::after{left:19px}
+  .heart{color:var(--muted); padding:6px; margin:-6px} .heart.on{color:var(--home)} .heart.on svg{fill:var(--home)}
+  svg .band{cursor:pointer} svg .band:hover{fill:rgba(20,20,20,.07)}
 </style>
 </head>
 <body>
@@ -192,7 +202,7 @@ function range(a, b){ const A = fmt(a), B = fmt(b); return A.slice(-2) === B.sli
 const tick = h => fmt(h, true).replace(":00", "").replace(" AM", "a").replace(" PM", "p");
 
 // ---------- people & their days (hours on their own clock) ----------
-const ME = { day: [[0,"asleep","Asleep"],[7.5,"free","Having breakfast"],[9,"busy","In class"],[12,"free","Lunch"],[13,"busy","In the studio"],[18,"free","Having dinner"],[20,"free","Free"],[23.5,"asleep","Asleep"]], sleep:[23.5, 7.5] };
+const ME = { day: [[0,"asleep","Asleep"],[7,"free","Having breakfast"],[9,"busy","In class"],[12,"free","Lunch"],[13,"busy","In the studio"],[18,"free","Having dinner"],[20,"free","Free"],[23.5,"asleep","Asleep"]], sleep:[23.5, 7] };
 const PEOPLE = [
   { id:"mom", name:"Mom", ini:"M", she:"she", her:"her", sleep:[22.5, 6.5], day:[[0,"asleep","Asleep"],[6.5,"free","Morning walk"],[8,"busy","At the market"],[10,"free","At home"],[11.5,"free","Having lunch"],[13,"asleep","Napping"],[14,"free","Tea with friends"],[17,"busy","Cooking dinner"],[19,"free","Watching TV"],[22.5,"asleep","Asleep"]] },
   { id:"dad", name:"Dad", ini:"D", she:"he", her:"his", sleep:[23, 7], day:[[0,"asleep","Asleep"],[7,"free","Breakfast"],[8.5,"busy","At work"],[12,"free","Lunch break"],[13,"busy","At work"],[18,"free","Home"],[23,"asleep","Asleep"]] },
@@ -226,10 +236,16 @@ const S = {
   get sent(){ return store.get("sent", []); }, set sent(v){ store.set("sent", v); },
   get group(){ return store.get("group", []); }, set group(v){ store.set("group", v); },
   get call(){ return store.get("call", null); }, set call(v){ store.set("call", v); },
-  get share(){ return store.get("share", { mom: 0, dad: 0, gang: 1, others: 2 }); }, set share(v){ store.set("share", v); },
+  get share(){ return { mom: 0, dad: 0, grandma: 0, gang: 1, others: 2, ...store.get("share", {}) }; }, set share(v){ store.set("share", v); },
+  get quiet(){ return { grandma: true, ...store.get("quiet", {}) }; }, set quiet(v){ store.set("quiet", v); },
+  get hearts(){ return store.get("hearts", []); }, set hearts(v){ store.set("hearts", v); },
   get onboarded(){ return store.get("onboarded", false); }, set onboarded(v){ store.set("onboarded", v); }
 };
-const LEVELS = ["What I'm doing", "Free or busy", "Nothing"];
+const LEVELS = ["Activity", "Free or busy", "Nothing"];
+const SHARE_KEY = { mom: "mom", dad: "dad", grandma: "grandma", xiaoyu: "gang", momo: "gang" };
+const seg = k => `<div class="seg">${LEVELS.map((l, i) => `<button class="${S.share[k] === i ? "on" : ""}" data-act="setlevel" data-k="${k}" data-v="${i}">${l}</button>`).join("")}</div>`;
+const obj = p => p.she === "he" ? "him" : "her";
+const SHARED = [["mom","Mom","A photo of pork rib soup: “made your favorite”"],["mom","Mom","Article: 5 habits that hurt your liver"],["dad","Dad","3 photos from Grandma's garden"]];
 const sentTo = id => S.sent.filter(m => m.to === id);
 const arrived = m => !m.held || Date.now() + offsetMs >= m.deliverAt;
 
@@ -243,7 +259,7 @@ const I = {
   check:'<path d="M20 6 9 17l-5-5"/>', sparkle:'<path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/>',
   arrow:'<path d="M5 12h14M12 5l7 7-7 7"/>', video:'<path d="m16 13 5.2 3.1a.5.5 0 0 0 .8-.4V8.3a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
   eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
-  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>', send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>'
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>', send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>', heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'
 };
 const ic = (n, cls = "") => `<svg class="ico ${cls}" viewBox="0 0 24 24">${I[n]}</svg>`;
 const dual = (h, o, tap = true) => `<${tap ? 'button data-act="travel" title="Try another time"' : "div"} class="dual"><span class="h"><i></i>${h}</span><span class="o"><i></i>${o}</span></${tap ? "button" : "div"}>`;
@@ -251,16 +267,21 @@ const nowDual = () => dual(`YOU ${fmt(here().hf)}`, `HOME ${fmt(home().hf)}`);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 
 // ---------- chart: the same 24 hours, labelled by each clock ----------
-function chart(id = "mom"){
+function chart(id = "mom", interactive){
   const W = 350, H = 18, y1 = 22, y2 = 96, hw = W / 24;
   const segs = (fn, y, color) => { let s = "", open = null;
     for (let i = 0; i <= 48; i++){ const t = i / 2, on = i < 48 && fn(t); if (on && open == null) open = t; if (!on && open != null){ s += `<rect x="${open * hw}" y="${y}" width="${(t - open) * hw}" height="${H}" rx="${H / 2}" fill="${color}"/>`; open = null; } } return s; };
   const meAwake = t => at(ME.day, t).state !== "asleep", themAwake = t => at(P(id).day, toHome(t)).state !== "asleep";
-  const bands = awakeBands(id).map(([a, b]) => `<rect x="${a * hw}" y="${y1 - 6}" width="${(b - a) * hw}" height="${y2 + H - y1 + 12}" rx="8" fill="rgba(20,20,20,.035)" stroke="#141414" stroke-width="1.2" stroke-dasharray="3 3"/>`).join("");
+  const nowH = here().hf;
+  const bands = awakeBands(id).map(([a, b]) => {
+    let from = a, to = b; if (b <= nowH){ from += 24; to += 24; } else if (a < nowH) from = Math.ceil(nowH * 2) / 2;
+    const day = from >= 24 ? "tomorrow" : (from % 24 >= 17 ? "tonight" : "today");
+    const act = interactive ? ` class="band" data-act="plan" data-ids="${id}" data-names="${P(id).name}" data-from="${from}" data-to="${to}" data-day="${day}"` : "";
+    return `<rect${act} x="${a * hw}" y="${y1 - 6}" width="${(b - a) * hw}" height="${y2 + H - y1 + 12}" rx="8" fill="rgba(20,20,20,.035)" stroke="#141414" stroke-width="1.2" stroke-dasharray="3 3"/>`; }).join("");
   const n = here().hf * hw;
   const t1 = [0, 6, 12, 18].map(h => `<text x="${h * hw + 2}" y="${y1 + H + 16}" fill="#2b4ac0">${tick(h)}</text>`).join("");
   const t2 = [0, 6, 12, 18].map(h => `<text x="${h * hw + 2}" y="${y2 + H + 16}" fill="#e8418f">${tick(toHome(h))}</text>`).join("");
-  return `<svg class="strip" viewBox="0 -8 ${W} ${y2 + H + 30}" font-family="Geist Mono, monospace" font-size="11">
+  return `<svg class="strip" viewBox="0 -8 ${W} ${y2 + H + 30}" font-family="Geist Mono, monospace" font-size="11"><style>.strip rect:not(.band), .strip text{pointer-events:none}</style>
     ${bands}
     <text x="0" y="${y1 - 10}" fill="#2b4ac0" letter-spacing=".06em">YOU · LOS ANGELES</text>
     <text x="0" y="${y2 - 10}" fill="#e8418f" letter-spacing=".06em">${P(id).name.toUpperCase()} · CHENGDU</text>
@@ -286,12 +307,12 @@ V.intro = (step = "1") => {
       <div class="mini">
         <div><div class="avatar sm">M</div><span class="grow">Mom asked 2 things</span><span class="chip free">Reply</span></div>
         <div><div class="avatar sm">H</div><span class="grow">High school friends: 212 messages → 4 things to know</span></div>
-        <div><span class="home">${ic("moon","s")}</span><span class="grow muted">Your reply waits until she wakes up</span></div>
+        <div><span class="home">${ic("heart","s")}</span><span class="grow muted">Mom shared a photo. Tap ♥ so she knows you saw it.</span></div>
       </div>`
     : `<div class="label" style="margin-bottom:4px">The same day, two clocks</div>${chart("mom")}`;
   const copy = [
     ["Home is " + gap() + " hours ahead.", `Right now it's ${fmt(h.hf)} for you and ${fmt(o.hf)} in Chengdu. When you're awake, home is usually asleep. And the other way around.`],
-    ["Nothing gets lost overnight.", "Everything sent while you sleep becomes one short summary in the morning. Your replies wait until they wake up, so nobody's phone buzzes at 3 AM."],
+    ["Nothing gets lost overnight.", "Everything sent while you sleep becomes one short summary in the morning. Reply to what matters. For the rest, a heart says “I saw it.”"],
     ["Know when to call.", "See what everyone at home is doing right now, and the hours when you're both awake."]
   ][s - 1];
   return `<div class="intro">
@@ -308,7 +329,8 @@ V.intro = (step = "1") => {
 
 V.night = () => {
   const mom = sentTo("mom")[0], xy = sentTo("xiaoyu")[0], need = (mom ? 0 : 1) + (xy ? 0 : 1);
-  const status = m => `<p class="done cap" style="margin-top:8px">${ic("check","s")} Replied · ${arrived(m) ? "delivered" : `arrives at ${P(m.to).her} ${fmt(m.wakeHome)}, your ${fmt(toHere(m.wakeHome))}`}</p>`;
+  const status = m => `<p class="done cap" style="margin-top:8px">${ic("check","s")} Replied · ${arrived(m) ? "delivered" : `arrives at ${P(m.to).her} ${fmt(m.wakeHome)}, your ${fmt(toHere(m.wakeHome))}`}</p>${m.to === "mom" ? `<button class="link cap" style="margin-top:6px" data-go="mom">${ic("eye","s")} See it on Mom's phone ${ic("arrow","s")}</button>` : ""}`;
+  const hearts = S.hearts;
   return `
   ${nowDual()}
   <h1 class="title">While you slept</h1>
@@ -335,7 +357,8 @@ V.night = () => {
   <div class="section">
     <div class="row"><div class="avatar">F</div><div class="stack grow"><div class="semi">Family group</div><div class="cap muted">Grandma's 80th birthday lunch is on Sunday. Everyone's going.</div></div></div>
   </div>
-  <div class="section row" style="display:flex"><span class="label grow">Just sharing · 4</span><span class="cap muted">an article, 3 photos</span></div>`;
+  <div class="section" style="margin-top:20px"><div class="label">Just sharing · no reply needed</div><p class="why">Tap ♥ so they know you saw it.</p></div>
+  <div class="list">${SHARED.map(([id, n, t], i) => `<div class="row"><div class="avatar sm">${P(id).ini}</div><div class="stack grow"><span class="cap muted">${n}</span><span>${t}</span></div><button class="heart ${hearts.includes(i) ? "on" : ""}" data-act="heart" data-i="${i}" aria-label="Seen">${ic("heart")}</button></div>`).join("")}</div>`;
 };
 
 V.group = () => {
@@ -359,13 +382,13 @@ V.group = () => {
 
 // compose: message someone, with a choice of when it arrives
 V.compose = (id = "mom", mode) => {
-  const p = P(id) || P("mom"), s = personNow(p), asleep = s.state === "asleep", wake = nextWake(p), reply = mode === "reply";
+  const p = P(id) || P("mom"), s = personNow(p), asleep = s.state === "asleep", wake = nextWake(p), reply = mode === "reply", quiet = !!S.quiet[p.id];
   const prefill = id === "xiaoyu" ? "Yes!! Count me in. I'll join on video for the toast." : "";
   return `
   <div class="row" style="margin-bottom:6px"><button data-go="${reply || id === "xiaoyu" ? "night" : "home"}" aria-label="Close">${ic("x")}</button><div class="grow semi" style="text-align:center">${reply ? "Reply to " + p.name : "Message " + p.name}</div><span style="width:20px"></span></div>
   <div class="ctx ${asleep ? "" : "awake"}">
     <p class="med ${asleep ? "home" : "here"}">It's ${fmt(home().hf)} for ${p.name}. ${cap(p.she)}'s ${s.label.toLowerCase()}.</p>
-    <p class="why" style="margin-top:2px">${asleep ? `${cap(p.she)} usually wakes up around ${fmt(wake)}. That's ${fmt(toHere(wake))} for you.` : `Good moment. ${cap(p.she)}'ll see it right away.`}</p>
+    <p class="why" style="margin-top:2px">${asleep ? (quiet ? `${cap(p.she)} asked not to be disturbed at night. ${cap(p.she)} usually wakes up around ${fmt(wake)}, your ${fmt(toHere(wake))}.` : `${cap(p.her)} phone is silent at night, so this won't wake ${obj(p)}. ${cap(p.she)}'ll see it when ${p.she} checks.`) : `Good moment. ${cap(p.she)}'ll see it right away.`}</p>
   </div>
   ${reply ? `
     <div class="q" style="margin-top:18px">Do you have enough money? Tell me if not.</div>
@@ -375,9 +398,10 @@ V.compose = (id = "mom", mode) => {
     <p class="why">Tap your answers to edit them.</p>`
   : `<textarea class="free" id="msg" placeholder="Write something…" style="margin-top:16px">${prefill}</textarea>`}
   <div class="section first"><div class="label">When should it arrive?</div>
-    ${asleep ? `
-    <button class="opt on" data-act="pick" data-v="wake"><span class="radio"></span><span class="grow"><span class="med">When ${p.she} wakes up</span><span class="tag">recommended</span><br><span class="time home">${p.her} ${fmt(wake)}</span> <span class="time muted">· your ${fmt(toHere(wake))}</span></span></button>
-    <button class="opt" data-act="pick" data-v="now"><span class="radio"></span><span class="grow"><span class="med">Right now</span><br><span class="cap muted">${cap(p.her)} phone may buzz at ${fmt(home().hf)}.</span></span></button>`
+    ${asleep ? (() => {
+      const later = `<button class="opt ${quiet ? "on" : ""}" data-act="pick" data-v="wake"><span class="radio"></span><span class="grow"><span class="med">When ${p.she} wakes up</span>${quiet ? '<span class="tag">' + p.her + ' setting</span>' : ""}<br><span class="time home">${p.her} ${fmt(wake)}</span> <span class="time muted">· your ${fmt(toHere(wake))}</span></span></button>`;
+      const now = `<button class="opt ${quiet ? "" : "on"}" data-act="pick" data-v="now"><span class="radio"></span><span class="grow"><span class="med">Right now</span><br><span class="cap muted">${quiet ? `${cap(p.her)} phone may buzz at ${fmt(home().hf)}.` : `Silent on ${p.her} side. ${cap(p.she)}'ll know you're okay.`}</span></span></button>`;
+      return quiet ? later + now : now + later; })()
     : `<button class="opt on" data-act="pick" data-v="now"><span class="radio"></span><span class="grow"><span class="med">Right now</span><br><span class="cap muted">${cap(p.she)}'s awake.</span></span></button>`}
   </div>
   <div class="bottom"><button class="btn block" data-act="send" data-id="${p.id}" data-mode="${reply ? "reply" : ""}">${ic("send","s")} Send</button></div>`;
@@ -396,7 +420,7 @@ V.home = () => {
   <div class="section first list" style="padding-top:4px">
     ${PEOPLE.map(p => { const s = personNow(p); return `<button class="row tappable" data-act="person" data-id="${p.id}"><div class="avatar">${p.ini}</div><div class="stack grow"><div class="med">${p.name}${p.note ? ` <span class="muted" style="font-weight:400">· ${p.note}</span>` : ""}</div><div class="cap muted">${s.label}</div></div><span class="chip ${s.state}">${s.state}</span><span class="chev">${ic("right","s")}</span></button>`; }).join("")}
   </div>
-  <button class="youare" data-go="share"><div class="avatar sm">J</div><span class="grow"><span class="cap muted">What they see about you</span><br><span class="med">${seenBy("mom")}</span></span><span class="chev">${ic("right","s")}</span></button>
+  <button class="youare" data-go="share"><div class="avatar sm">J</div><span class="grow"><span class="cap muted">What Mom sees about you</span><br><span class="med">${seenBy("mom")}</span></span><span class="chev">${ic("right","s")}</span></button>
   ${w ? `<p class="why" style="margin-top:14px">Next time you and Mom are both free: ${fmt(w.from % 24)} ${w.day === "tomorrow" ? "tomorrow" : w.day} (${fmt(toHome(w.from))} for her). <button class="home med" data-go="calls">See call times →</button></p>` : ""}`;
 };
 
@@ -409,8 +433,9 @@ V.calls = () => {
   ${nowDual()}
   <h1 class="title">Call times</h1>
   <p class="muted">Calling home only works when you're both awake. Here's when that happens, and who's free.</p>
-  <div class="section first">${chart("mom")}
-    <p class="why" style="margin-top:6px"><span style="display:inline-block;width:14px;height:10px;border:1px dashed var(--ink);border-radius:3px;vertical-align:-1px;margin-right:6px"></span>You and Mom are both awake ${bandText} your time.</p>
+  <div class="section first"><p class="med">You and Mom are both awake ${bandText} your time.</p>
+    <p class="why" style="margin-bottom:6px"><span style="display:inline-block;width:14px;height:10px;border:1px dashed var(--ink);border-radius:3px;vertical-align:-1px;margin-right:6px"></span>Tap a dashed box to plan a call in it.</p>
+    ${chart("mom", true)}
   </div>
   <div class="section" style="margin-top:20px"><div class="label">Next free times · your clock first</div></div>
   ${cards.map((c, i) => `
@@ -439,19 +464,19 @@ V.call = () => {
 };
 
 V.share = () => {
-  const sh = S.share, rows = [["mom","M","Mom"],["dad","D","Dad"],["gang","H","High school friends"],["others","E","Everyone else"]];
+  const rows = [["mom","M","Mom"],["dad","D","Dad"],["grandma","G","Grandma"],["gang","H","High school friends"],["others","E","Everyone else"]];
   return `
   <button class="back" data-go="home">${ic("left")} Home now</button>
   <h1 class="title" style="margin-top:0">What they see</h1>
   <p class="muted">So Mom doesn't have to ask “are you up?”, Two Clocks can show her what you're doing. It guesses from your calendar and sleep schedule. Never your location or messages.</p>
   <div class="section first list" style="padding-top:4px">
-    ${rows.map(([k, ini, n]) => `<button class="row tappable" data-act="level" data-k="${k}"><div class="avatar">${ini}</div><span class="med grow">${n}</span><span class="cap muted">${LEVELS[sh[k]]}</span><span class="chev">${ic("right","s")}</span></button>`).join("")}
+    ${rows.map(([k, ini, n]) => `<div><div class="row"><div class="avatar sm">${ini}</div><span class="med grow">${n}</span></div>${seg(k)}</div>`).join("")}
   </div>
-  <p class="why">Tap a row to change it.</p>
+  <p class="why">You can also change this from anyone's card in Home now.</p>
   <div class="section"><div class="label">Right now, Mom sees</div>
     <div class="dashed"><div class="row"><div class="avatar">J</div><div class="stack"><div class="semi">Jia</div><div>${seenBy("mom")}</div></div></div></div></div>
   <button class="link" data-go="mom">${ic("eye")} <span class="grow">See it on Mom's phone</span>${ic("arrow")}</button>
-  <div class="section" style="margin-top:28px"><div class="label">Demo</div>
+  <div class="section" style="margin-top:28px"><div class="label">Demo · version 2, changed after testing</div>
     <div class="chips"><button class="btn small ghost" data-act="travel">Try another time</button><button class="btn small ghost" data-go="intro/1">How it works</button><button class="btn small ghost" data-act="reset">Reset</button></div></div>`;
 };
 
@@ -471,6 +496,7 @@ V.mom = () => {
     ${msgs.length ? msgs.map(m => `<div style="margin-top:10px">${(m.parts).map(a => `<div style="margin:6px 0"><span class="bubble left">${esc(a)}</span></div>`).join("")}
       <p class="time muted" style="margin-top:6px">${arrived(m) ? `arrived at your ${fmt(m.wakeHome)}` : `arrives at your ${fmt(m.wakeHome)}, after you wake up`}</p></div>`).join("")
       : `<p class="muted" style="margin-top:8px">Nothing yet. Reply to Mom in “Last night” and it will show up here.</p>`}
+    ${S.hearts.filter(i => SHARED[i][0] === "mom").map(i => `<p class="cap home row" style="gap:6px;margin-top:10px">${ic("heart","s")} Jia saw: ${SHARED[i][2].split(":")[0].toLowerCase()}</p>`).join("")}
   </div>`;
 };
 
@@ -488,7 +514,7 @@ function render(keep){
   if (TEST) testAfterRender(r.name);
 }
 function go(r){ sheet.classList.remove("open"); if (location.hash.slice(1) === r) render(); else location.hash = r; }
-addEventListener("hashchange", () => render());
+addEventListener("hashchange", () => { if (!(TEST && run && run.phase === "rate")) sheet.classList.remove("open"); render(); });
 function fit(t){ t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
 view.addEventListener("input", e => { if (e.target.matches("textarea.answer")) fit(e.target); });
 let toastTimer;
@@ -496,6 +522,7 @@ function toast(msg){ toastEl.textContent = msg; toastEl.classList.add("show"); c
 
 function openSheet(html){ sheet.querySelector(".panel").innerHTML = html; sheet.classList.add("open"); }
 function personSheet(id){
+  sheet.dataset.pid = id;
   if (id === "dad") flags.dad = true;
   const p = P(id), s = personNow(p), w = windows([id])[0];
   openSheet(`
@@ -503,6 +530,8 @@ function personSheet(id){
     <p style="margin-top:14px">${cap(p.she)}'s ${s.label.toLowerCase()} right now.</p>
     <p class="why">Usually asleep ${fmt(p.sleep[0], true)}–${fmt(p.sleep[1], true)} ${p.her} time. That's ${fmt(toHere(p.sleep[0]), true)}–${fmt(toHere(p.sleep[1]), true)} for you.</p>
     ${w ? `<p class="why">Next time you're both free: <span class="here">${fmt(w.from % 24)} ${w.day === "tomorrow" ? "tomorrow" : w.day}</span> (<span class="home">${fmt(toHome(w.from))}</span> for ${p.her === "his" ? "him" : "her"}).</p>` : ""}
+    <div class="section" style="margin-top:14px"><div class="label">What ${p.name} sees about you</div>${seg(SHARE_KEY[id])}${SHARE_KEY[id] === "gang" ? `<p class="why">Shared with everyone in High school friends.</p>` : ""}</div>
+    <button class="row" style="width:100%;margin-top:14px" data-act="quiet" data-id="${id}"><span class="grow"><span class="med">Quiet at night</span><br><span class="cap muted">Hold my messages until ${p.she} wakes up</span></span><span class="switch ${S.quiet[id] ? "on" : ""}"></span></button>
     <div class="chips" style="margin-top:16px"><button class="btn" data-go="compose/${id}">Message</button>${w ? `<button class="btn ghost" data-act="plan" data-ids="${id}" data-names="${p.name}" data-from="${w.from}" data-to="${w.to}" data-day="${w.day}">Plan a call</button>` : ""}</div>`);
 }
 function openTravel(){
@@ -545,6 +574,9 @@ document.getElementById("phone").addEventListener("click", e => {
   if (act === "quick"){ S.group = [...S.group, el.dataset.v]; render(true); toast("Sent to High school friends"); return; }
   if (act === "plan"){ S.call = { ids: el.dataset.ids, names: el.dataset.names, from: +el.dataset.from, to: +el.dataset.to, day: el.dataset.day }; go("call"); return; }
   if (act === "ics"){ ics(S.call); toast("Calendar invite downloaded"); return; }
+  if (act === "setlevel"){ const sh = S.share; sh[el.dataset.k] = +el.dataset.v; S.share = sh; if (sheet.classList.contains("open") && el.closest("#sheet")) personSheet(sheet.dataset.pid); else render(true); return; }
+  if (act === "quiet"){ const q = S.quiet; q[el.dataset.id] = !q[el.dataset.id]; S.quiet = q; personSheet(el.dataset.id); return; }
+  if (act === "heart"){ const i = +el.dataset.i, h = S.hearts; S.hearts = h.includes(i) ? h.filter(x => x !== i) : [...h, i]; render(true); if (!h.includes(i)) toast(`${SHARED[i][1]} sees a ♥. No reply needed.`); return; }
   if (act === "level"){ const sh = S.share; sh[el.dataset.k] = (sh[el.dataset.k] + 1) % 3; S.share = sh; render(true); return; }
   if (act === "reset"){ store.clear(); offsetMs = 0; location.hash = "intro/1"; render(); toast("Demo reset"); return; }
   if (act === "toast"){ toast(el.dataset.v); return; }
@@ -558,7 +590,7 @@ const TS = { get(k, d){ try{ const v = localStorage.getItem("tct." + k); return 
              set(k, v){ try{ localStorage.setItem("tct." + k, JSON.stringify(v)); }catch(e){} } };
 const TASKS = [
   { id:"intro",   text:"Go through the intro. Then tell us, in your own words, what this app is for.", done: () => S.onboarded },
-  { id:"reply",   text:"Last night Mom asked you two things. Answer her, without waking her up.", done: () => S.sent.some(m => m.to === "mom"), reset: () => { S.sent = S.sent.filter(m => m.to !== "mom"); } },
+  { id:"reply",   text:"Last night Mom asked you two things. Answer both.", done: () => S.sent.some(m => m.to === "mom"), reset: () => { S.sent = S.sent.filter(m => m.to !== "mom"); } },
   { id:"dad",     text:"Find out what Dad is doing right now, and what time it is for him.", done: () => !!flags.dad },
   { id:"call",    text:"Set up a video call with your friends Xiaoyu and Momo.", done: () => !!(S.call && S.call.ids.includes("xiaoyu") && S.call.ids.includes("momo")), reset: () => { S.call = null; } },
   { id:"privacy", text:"Make it so Dad can't see anything about your day.", done: () => S.share.dad === 2, reset: () => { const sh = S.share; sh.dad = 0; S.share = sh; } },
