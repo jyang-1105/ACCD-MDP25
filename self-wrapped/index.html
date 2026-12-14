@@ -144,53 +144,47 @@ textarea{width:100%;min-height:96px;padding:12px 14px;border:2px solid #000;bord
 </main>
 <script>
 {
-/* ============================================================
-   COPY: every sentence the audience reads is here.
-   These are placeholders. Rewrite all of them in your own words
-   before you present or submit (no AI-written text in the object).
-   ============================================================ */
+/* COPY: every line people read on the page */
 const COPY = {
-  introTitle: "Your year, read.",
-  introSub: "Tell me about your year. I'll tell you who you are.",
-  start: "Start",
+  introTitle: "your year, read.",
+  introSub: "answer 3 questions and i'll tell you who you are.",
+  start: "start",
   questions: [
-    "What was this year like for you?",
-    "Describe yourself in a few sentences.",
-    "What happened this year that you still think about?"
+    "how was your year, honestly?",
+    "describe yourself in a few sentences.",
+    "what's something from this year you still think about?"
   ],
-  read: "Read me",
-  sample: "Use sample answers",
-  empty: "Write something first.",
+  read: "read me",
+  sample: "use my answers",
+  empty: "write something first :)",
   loading: ["Tokenizing your year", "Clustering semantic fields", "Modeling emotional valence",
             "Normalizing your personality", "Ranking your feelings", "Almost you"],
-  tap: "Tap to continue",
-  countLead: "You gave me",
-  countCap: s => `words. ${s.sentences} sentences, ${s.chars} characters.`,
-  topLead: "Your top word was",
-  topCap: s => `You said it ${s.topCount} ${s.topCount === 1 ? "time" : "times"}.`,
-  labelLead: "You are",
+  tap: "tap to keep going",
+  countLead: "you gave me",
+  countCap: s => `words. ${s.sentences} sentences, ${s.chars} characters. that's your whole year.`,
+  topLead: "your top word was",
+  topCap: s => `you said it ${s.topCount} ${s.topCount === 1 ? "time" : "times"}. we noticed.`,
+  labelLead: "you are",
   labelCap: s => `${s.label}-type.`,
-  lenLead: "How long your words are",
-  moodLead: "Your mood colour is",
-  moodCap: "Calculated from your answers.",
-  /* Fine print under the mood colour card, like a horoscope app's disclaimer.
-     Write it yourself. Leave empty ("") to hide it. */
+  lenLead: "how long your words are",
+  moodLead: "your mood color is",
+  moodCap: "we did the math.",
   disclaimer: "",
-  shareTitle: "My year, read",
-  shareRows: s => [["Words", s.words], ["Top word", s.top], ["Type", `${s.pct}% ${s.label}`], ["Mood", s.mood.name]],
-  copyBtn: "Copy my Wrapped",
-  copied: "Copied",
-  turnText: "That was the machine's reading. Now write one line yourself.",
+  shareTitle: "my year, read",
+  shareRows: s => [["words", s.words], ["top word", s.top], ["type", `${s.pct}% ${s.label}`], ["mood", s.mood.name]],
+  copyBtn: "copy & share",
+  copied: "copied!",
+  turnText: "ok, that was the machine. now you. just one line.",
   turnLabel: "I am",
-  done: "Done",
-  recount: s => `${s.words} ${s.words === 1 ? "word" : "words"}. Top word: “${s.top}”. You are ${s.pct}% ${s.label}-type.`,
-  again: "Start over",
+  done: "done",
+  recount: s => `${s.words} ${s.words === 1 ? "word" : "words"}. top word: "${s.top}". you are ${s.pct}% ${s.label}-type.`,
+  again: "start over",
   lenBuckets: ["1–2 letters", "3–5", "6–8", "9+"],
   moods: [["Fog Blue", "#8fa8c8"], ["Late Tangerine", "#ff8a3d"], ["Hospital Mint", "#9fe3c4"], ["Bruise Purple", "#6b4fa3"],
           ["Receipt White", "#f1efe6"], ["Brake Light", "#e52a2a"], ["Tired Yellow", "#e9d36b"], ["Screen Grey", "#9a9ca3"]]
 };
 
-/* Sample answers for the demo: paste your own real text here (leave empty to hide the button) */
+/* demo answers (leave empty to hide the button) */
 const DEMO = ["", "", ""];
 
 /* Personality rules: the machine's whole "understanding". Edit freely. */
