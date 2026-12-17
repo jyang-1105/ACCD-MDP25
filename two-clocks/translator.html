@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In Transit · how to make one</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#141414; --muted:#77716a; --line:#e6e1d8; --here:#2b4ac0; --home:#e8418f;
+         --sans:"Geist", -apple-system, "Helvetica Neue", Arial, sans-serif; --mono:"Geist Mono", ui-monospace, Menlo, monospace; }
+  *{box-sizing:border-box}
+  body{margin:0; background:#fff; color:var(--ink); font-family:var(--sans); font-size:17px; line-height:1.55; -webkit-font-smoothing:antialiased}
+  main{max-width:860px; margin:0 auto; padding:64px 24px 120px}
+  h1{font-weight:600; font-size:48px; line-height:1.02; letter-spacing:-2px; margin:0 0 10px}
+  h2{font-weight:600; font-size:26px; letter-spacing:-.8px; margin:0 0 10px}
+  h3{font-weight:600; font-size:18px; margin:0 0 4px}
+  .label{font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  section{border-top:1px solid var(--line); padding-top:22px; margin-top:56px}
+  p{margin:0 0 12px; max-width:660px}
+  .muted{color:var(--muted)} .here{color:var(--here)} .home{color:var(--home)}
+  a{color:inherit; text-underline-offset:3px}
+  .big{font-size:23px; line-height:1.35; letter-spacing:-.4px; max-width:720px}
+  .mono{font-family:var(--mono); font-size:13px}
+  table.dec{border-collapse:collapse; width:100%; margin-top:14px; font-size:15px}
+  table.dec td{border-top:1px solid var(--line); padding:9px 10px 9px 0; vertical-align:top}
+  table.dec td:first-child{font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); width:120px; padding-top:12px}
+  .need{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:14px}
+  .need div{border-top:2px solid var(--ink); padding-top:8px; font-size:15px}
+  .need b{display:block; font-weight:600}
+  ol.steps{list-style:none; counter-reset:s; padding:0; margin:22px 0 0}
+  ol.steps > li{counter-increment:s; display:grid; grid-template-columns:56px 1fr; gap:6px 18px; padding:22px 0; border-top:1px solid var(--line)}
+  ol.steps > li::before{content:counter(s, decimal-leading-zero); font-family:var(--mono); font-size:13px; color:var(--muted); padding-top:3px}
+  ol.steps p{margin:0 0 8px}
+  .vis{grid-column:2; margin-top:8px}
+  .rule{font-family:var(--mono); font-size:13px; border-left:2px solid var(--ink); padding:2px 0 2px 12px; margin:10px 0}
+  /* day strips */
+  .strip{position:relative; height:46px; display:flex; border:1px solid var(--ink); border-radius:2px; overflow:hidden; font-size:11.5px}
+  .strip div{display:flex; align-items:center; padding:0 6px; border-right:1px solid rgba(0,0,0,.18); white-space:nowrap; overflow:hidden}
+  .strip .asleep{background:#efece6; color:var(--muted)}
+  .strip .busy{background:repeating-linear-gradient(-45deg,#fff 0 5px,#f1eee8 5px 7px)}
+  .strip .free{background:#fff}
+  .hours{display:flex; justify-content:space-between; font-family:var(--mono); font-size:10px; color:var(--muted); margin-top:4px}
+  .marks{position:relative; height:22px}
+  .marks span{position:absolute; top:4px; transform:translateX(-50%); font-family:var(--mono); font-size:10px; color:var(--muted)}
+  .marks span::before{content:"▲"; display:block; text-align:center; font-size:8px; color:var(--ink)}
+  .key{display:flex; gap:16px; font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:10px}
+  .key i{display:inline-block; width:14px; height:10px; border:1px solid var(--ink); vertical-align:-1px; margin-right:5px}
+  /* stamps */
+  .stamps{display:flex; flex-wrap:wrap; gap:6px 10px; margin-top:10px}
+  .stamp{width:158px}
+  .stamp svg{width:100%; height:auto; display:block}
+  .stamp text{font-family:var(--mono); text-anchor:middle; letter-spacing:.06em}
+  .env{position:relative; border:1px solid var(--ink); border-radius:3px; padding:22px 24px; margin-top:12px; min-height:250px; background:#fffdf9}
+  .env .to{font-family:var(--mono); font-size:12px; color:var(--muted); line-height:1.6}
+  .env .msg{font-size:20px; margin:18px 0 0; max-width:300px}
+  .env .pile{position:absolute; right:14px; top:12px; width:52%; height:calc(100% - 24px)}
+  .env .pile .stamp{position:absolute; width:150px}
+  .branch{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:10px}
+  .branch div{border:1px solid var(--line); padding:10px 12px; font-size:14px}
+  .branch b{font-family:var(--mono); font-size:11px; letter-spacing:.08em; display:block; margin-bottom:4px}
+  .runs{display:grid; grid-template-columns:1fr 1fr; gap:28px; margin-top:12px}
+  .runs .env{min-height:400px !important} .runs .env .pile{top:auto; bottom:10px; right:10px; width:calc(100% - 20px); height:230px}
+  .sheet{border:1px dashed var(--muted); padding:18px; margin-top:12px}
+  .sheet .blank{border-bottom:1px solid var(--ink); height:28px; margin:6px 0 14px}
+  .sheet .grid{display:grid; grid-template-columns:repeat(24,1fr); border:1px solid var(--ink); height:44px; margin-top:6px}
+  .sheet .grid div{border-right:1px solid var(--line)}
+  footer{margin-top:56px; font-family:var(--mono); font-size:12px; display:flex; gap:22px; flex-wrap:wrap}
+  @media (max-width:700px){ .need,.branch,.runs{grid-template-columns:1fr} .env .pile{position:relative; width:100%; height:200px; right:0} }
+  @media print{ main{padding:0} section{break-inside:avoid} footer{display:none} }
+</style>
+</head>
+<body>
+<main>
+  <div class="label">Unnatural Transformation · Part 3 · Jia Yang</div>
+  <h1 style="margin-top:14px">In Transit<br><span class="muted" style="font-weight:400">how to make one</span></h1>
+  <p class="big">any message sent across time zones → an envelope stamped with the other person's day</p>
+
+  <section>
+    <div class="label">01 · what I kept from part 1 and 2</div>
+    <table class="dec">
+      <tr><td>Noticed</td><td>her reply is never just late. she's napping, at the market, cooking.</td></tr>
+      <tr><td>Ignored</td><td>the words. they stay the same.</td></tr>
+      <tr><td>Measured</td><td>time difference. when her day changes. when she checks her phone.</td></tr>
+      <tr><td>Rearranged</td><td>everything goes on her clock, not mine.</td></tr>
+      <tr><td>Exaggerated</td><td>waiting → stamps. long wait = crowded envelope.</td></tr>
+      <tr><td>Performed</td><td>asking about her day. stamping.</td></tr>
+      <tr><td>Invented</td><td>post offices like “napping” and “tea with friends”.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <div class="label">02 · you need</div>
+    <div class="need">
+      <div><b>a message</b>sent to / from another time zone</div>
+      <div><b>the time</b>it was sent + both cities</div>
+      <div><b>a talk</b>with them about their normal day</div>
+      <div><b>stamps or a pen</b>or the <a href="in-transit.html">web version</a></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="label">03 · steps</div>
+    <p class="muted">example: a message I sent my mom</p>
+    <ol class="steps">
+      <li>
+        <div><h3>write the message on the front</h3>
+          <p>from / to + cities. leave the right half empty.</p></div>
+        <div class="vis">
+          <div class="env" style="min-height:150px"><div class="to">FROM <span class="here">Jia · Los Angeles</span><br>TO <span class="home">Mom · Chengdu</span></div>
+          <div class="msg">“Got an A on the project. Going to sleep now.”</div></div>
+        </div>
+      </li>
+      <li>
+        <div><h3>switch to their clock</h3>
+          <p>add the time difference. use their time from here on.</p>
+          <div class="rule">23:30 LA  +16 h  = 15:30 Chengdu</div></div>
+      </li>
+      <li>
+        <div><h3>ask them about a normal day</h3>
+          <p>5–10 parts. mark each one free, busy or asleep. ask when they check their phone (▲).</p></div>
+        <div class="vis">
+          <div class="label" style="margin-bottom:6px">mom's day · chengdu</div>
+          <div class="strip" id="momStrip"></div>
+          <div class="hours"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+          <div class="marks" id="momMarks"></div>
+          <div class="key"><span><i style="background:#fff"></i>free</span><span><i style="background:repeating-linear-gradient(-45deg,#fff 0 3px,#e8e4dc 3px 5px)"></i>busy</span><span><i style="background:#efece6"></i>asleep</span><span>▲ phone</span></div>
+        </div>
+      </li>
+      <li>
+        <div><h3>first stamp: SENT</h3>
+          <p>your city, your time, what you were doing.</p></div>
+        <div class="vis"><div class="stamps" id="s4"></div></div>
+      </li>
+      <li>
+        <div><h3>move along their day</h3>
+          <p>new part of the day = new stamp.</p></div>
+        <div class="vis"><div class="stamps" id="s5"></div></div>
+      </li>
+      <li>
+        <div><h3>at every ▲</h3>
+          <div class="branch">
+            <div><b>ASLEEP</b>skip</div>
+            <div><b>BUSY</b>stamp SEEN · NOT OPENED</div>
+            <div><b>FREE</b>stamp READ. stop.</div>
+          </div></div>
+        <div class="vis"><div class="stamps" id="s6"></div></div>
+      </li>
+      <li>
+        <div><h3>give it to them, stamps up</h3></div>
+        <div class="vis"><div class="env" id="envA"><div class="to">FROM <span class="here">Jia · Los Angeles</span><br>TO <span class="home">Mom · Chengdu</span></div>
+          <div class="msg">“Got an A on the project. Going to sleep now.”</div><div class="mono muted" style="margin-top:14px" id="sumA"></div><div class="pile" id="pileA"></div></div></div>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <div class="label">04 · same steps, other messages</div>
+    <div class="runs">
+      <div><div class="label">mom → me · 20:30 chengdu</div><div class="env" id="envB" style="min-height:300px"><div class="to">FROM <span class="home">Mom · Chengdu</span><br>TO <span class="here">Jia · Los Angeles</span></div><div class="msg">“吃饭了没？”<br><span class="muted" style="font-size:15px">have you eaten?</span></div><div class="mono muted" style="margin-top:14px" id="sumB"></div><div class="pile" id="pileB"></div></div></div>
+      <div><div class="label">me → mom · 10:00 LA</div><div class="env" id="envC" style="min-height:300px"><div class="to">FROM <span class="here">Jia · Los Angeles</span><br>TO <span class="home">Mom · Chengdu</span></div><div class="msg">“Can you send me the recipe?”</div><div class="mono muted" style="margin-top:14px" id="sumC"></div><div class="pile" id="pileC"></div></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="label">05 · by hand</div>
+    <p>print, fill in, stamp.</p>
+    <div class="sheet">
+      <div class="label">message</div><div class="blank"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">
+        <div><div class="label">from · city · sent at</div><div class="blank"></div></div>
+        <div><div class="label">to · city</div><div class="blank"></div></div>
+        <div><div class="label">difference (h)</div><div class="blank"></div></div>
+      </div>
+      <div class="label">their day · free / busy / asleep · ▲ phone</div>
+      <div class="grid" id="grid"></div>
+      <div class="hours"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+    </div>
+  </section>
+
+  <footer><a href="in-transit.html">web version →</a><a href="process.html">part 2 →</a><a href="../sixteen-hours/">part 1 →</a></footer>
+</main>
+<svg width="0" height="0" style="position:absolute"><filter id="ink"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6"/><feComponentTransfer><feFuncA type="table" tableValues="0 .75 .95"/></feComponentTransfer></filter></svg>
+
+<script>
+/* the same days and rules as in-transit.html */
+const DAYS = {
+  me:  { city:"Los Angeles", hex:"#2b4ac0",
+         day:[[0,"asleep","Asleep"],[7,"free","Having breakfast"],[9,"busy","In class"],[12,"free","Lunch"],[13,"busy","In the studio"],[18,"free","Having dinner"],[20,"free","Free"],[23.5,"asleep","Asleep"]],
+         glances:[7.05,10.6,12.25,15.4,18.3,20.6,22.8], nightGlance:null },
+  mom: { city:"Chengdu", hex:"#e8418f",
+         day:[[0,"asleep","Asleep"],[6.5,"free","Morning walk"],[8,"busy","At the market"],[10,"free","At home"],[11.5,"free","Having lunch"],[13,"asleep","Napping"],[14,"free","Tea with friends"],[17,"busy","Cooking dinner"],[19,"free","Watching TV"],[22.5,"asleep","Asleep"]],
+         glances:[6.6,9.4,12.1,17.4,19.4,22.3], nightGlance:3.2 }
+};
+const DIFF = 16;
+const mod = (n,m) => ((n%m)+m)%m;
+const segAt = (p,h) => { h = mod(h,24); let s = p.day[0]; for (const d of p.day) if (d[0] <= h) s = d; return s; };
+const hm = h => { h = mod(h,24); let H = Math.floor(h), M = Math.round((h-H)*60); if (M===60){H=(H+1)%24;M=0;} return String(H).padStart(2,"0")+":"+String(M).padStart(2,"0"); };
+const dur = h => { const t = Math.round(h*60), H = Math.floor(t/60), M = t%60; return (H?H+" h ":"")+M+" min"; };
+
+function run(dir, sendLocal) {
+  const S = dir==="out" ? DAYS.me : DAYS.mom, R = dir==="out" ? DAYS.mom : DAYS.me;
+  const r0 = mod(dir==="out" ? sendLocal+DIFF : sendLocal-DIFF, 24);
+  const ev = [{ t:r0, kind:"sent", label:segAt(S,sendLocal)[2], P:S, time:sendLocal }];
+  ev.push({ t:r0, kind:"pass", label:segAt(R,r0)[2], P:R });
+  const c = [];
+  for (let k=0;k<3;k++){ for (const d of R.day) c.push({t:d[0]+24*k,kind:"b"}); for (const g of R.glances) c.push({t:g+24*k,kind:"g"}); if (R.nightGlance!=null) c.push({t:R.nightGlance+24*k,kind:"n"}); }
+  c.sort((a,b)=>a.t-b.t);
+  let readAt = null;
+  for (const x of c) {
+    if (x.t <= r0+0.01) continue;
+    const seg = segAt(R,x.t);
+    if (x.kind==="b") { const prev = ev.filter(e=>e.kind==="pass").pop(); if (!prev || prev.label!==seg[2]) ev.push({t:x.t,kind:"pass",label:seg[2],P:R}); }
+    else if (x.kind==="g") { if (seg[1]==="asleep") continue; if (seg[1]==="busy") ev.push({t:x.t,kind:"seen",label:seg[2],P:R}); else { readAt=x.t; ev.push({t:x.t,kind:"read",label:seg[2],P:R}); break; } }
+    else if (seg[1]==="asleep") { readAt=x.t; ev.push({t:x.t,kind:"read",label:"Woke up, checked phone",P:R}); break; }
+  }
+  return { ev, r0, readAt };
+}
+function stamp(e) {
+  const col = e.P.hex, time = e.kind==="sent" ? hm(e.time) : hm(e.t);
+  const line = e.label.toUpperCase(), small = line.length > 17 ? 10 : 11.5;
+  const tag = e.kind==="sent" ? "SENT" : e.kind==="seen" ? "SEEN · NOT OPENED" : e.kind==="read" ? "READ" : "";
+  const fill = e.kind==="read";
+  return `<div class="stamp"><svg viewBox="0 0 178 106" style="filter:url(#ink);opacity:${.78+((e.t*7)%1)*.2}"><ellipse cx="89" cy="53" rx="85" ry="49" fill="${fill?col:"none"}" fill-opacity="${fill?.08:0}" stroke="${col}" stroke-width="2.2"/><ellipse cx="89" cy="53" rx="78" ry="42.5" fill="none" stroke="${col}" stroke-width="1"/><text x="89" y="31" font-size="9.5" fill="${col}">${e.P.city.toUpperCase()}</text><text x="89" y="58" font-size="21" font-weight="500" fill="${col}">${time}</text><text x="89" y="75" font-size="${small}" fill="${col}">${line}</text>${tag?`<text x="89" y="89" font-size="8" fill="${col}" letter-spacing="1.5">${tag}</text>`:""}</svg></div>`;
+}
+const SPOTS = [[2,0],[44,4],[8,26],[48,30],[4,52],[46,56],[16,76],[50,80]];
+function pile(id, sumId, r) {
+  const el = document.getElementById(id);
+  el.innerHTML = r.ev.map((e,i) => { const [x,y] = e.kind==="read" ? [26,40] : SPOTS[i%SPOTS.length]; const rot = ((i*37)%23)-11; return stamp(e).replace('class="stamp"', `class="stamp" style="left:${x}%;top:${y}%;transform:rotate(${rot}deg)${e.kind==="read"?";z-index:2":""}"`); }).join("");
+  document.getElementById(sumId).textContent = `${r.ev.length} stamps · read ${dur(r.readAt - r.r0)} later`;
+}
+// worked example
+const A = run("out", 23.5);
+document.getElementById("s4").innerHTML = stamp(A.ev[0]);
+document.getElementById("s5").innerHTML = A.ev.filter(e=>e.kind==="pass").map(stamp).join("");
+document.getElementById("s6").innerHTML = A.ev.filter(e=>e.kind==="seen"||e.kind==="read").map(stamp).join("");
+pile("pileA","sumA",A);
+pile("pileB","sumB",run("in", 20.5));
+pile("pileC","sumC",run("out", 10));
+// mom's day strip
+const d = DAYS.mom.day;
+document.getElementById("momStrip").innerHTML = d.map((s,i) => { const e = i+1<d.length ? d[i+1][0] : 24; return `<div class="${s[1]}" style="width:${(e-s[0])/24*100}%" title="${s[2]}">${(e-s[0])>=1.4?s[2]:""}</div>`; }).join("");
+document.getElementById("momMarks").innerHTML = DAYS.mom.glances.concat([DAYS.mom.nightGlance]).map(g => `<span style="left:${g/24*100}%">${hm(g)}</span>`).join("");
+document.getElementById("grid").innerHTML = "<div></div>".repeat(24);
+</script>
+</body>
+</html>

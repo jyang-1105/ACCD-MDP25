@@ -55,6 +55,8 @@ export function createVoice(peer, ctx, out) {
     // speakers: peerId -> { x, y, z, voiced }; listener: { pos, fwd }
     update(speakers, listener) {
       const L = ctx.listener, t = ctx.currentTime;
+      const fin = o => o && Number.isFinite(o.x) && Number.isFinite(o.y) && Number.isFinite(o.z);
+      if (!fin(listener.pos) || !fin(listener.fwd)) return;
       if (L.positionX) {
         L.positionX.setValueAtTime(listener.pos.x, t); L.positionY.setValueAtTime(listener.pos.y, t); L.positionZ.setValueAtTime(listener.pos.z, t);
         L.forwardX.setValueAtTime(listener.fwd.x, t); L.forwardY.setValueAtTime(listener.fwd.y, t); L.forwardZ.setValueAtTime(listener.fwd.z, t);
@@ -64,7 +66,7 @@ export function createVoice(peer, ctx, out) {
         const s = speakers[id];
         const on = s && s.voiced ? 1 : 0;
         r.gain.gain.setTargetAtTime(on, t, 0.15);
-        if (s) {
+        if (s && fin(s)) {
           if (r.panner.positionX) { r.panner.positionX.setValueAtTime(s.x, t); r.panner.positionY.setValueAtTime(s.y, t); r.panner.positionZ.setValueAtTime(s.z, t); }
           else r.panner.setPosition(s.x, s.y, s.z);
         }

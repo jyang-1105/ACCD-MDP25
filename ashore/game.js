@@ -428,7 +428,7 @@ function updateCamera(dt, time) {
     const c = W(111, 12, -4.5);
     wantLook = c; wantPos = c.clone().add(new THREE.Vector3(Math.cos(orbitT * 0.05) * 11, 1.5 + Math.sin(orbitT * 0.1), Math.sin(orbitT * 0.05) * 9));
     k = 1;
-  } else if (mode === 'host' || mode === 'watch' || (mode === 'client' && S)) {
+  } else if ((mode === 'host' || mode === 'watch' || mode === 'client') && S && S.m.length) {
     // follow the group (people first)
     const L = S.m.filter(b => !b.foam && (!b.arrived || S.m.every(c => c.arrived || c.foam)));
     const pool = L.filter(b => b.human).length ? L.filter(b => b.human) : (L.length ? L : S.m);
@@ -450,9 +450,13 @@ function updateCamera(dt, time) {
     k = 1;
   }
   if (window.__camOv) { const o = window.__camOv; wantPos = o.pos(); wantLook = o.look(); k = 50; }
-  if (camSnap && a && wantPos) { camPos.copy(wantPos); camLook.copy(wantLook); camSnap = false; }
+  if (!wantPos || !wantLook) return;                      // nothing to look at yet (e.g. the first moment of a round)
+  if (camSnap && a) { camPos.copy(wantPos); camLook.copy(wantLook); camSnap = false; }
   const kk = 1 - Math.exp(-dt * k);
   camPos.lerp(wantPos, kk); camLook.lerp(wantLook, kk);
+  // never let a bad number stick: if anything went NaN, jump straight to where the camera should be
+  const ok = v => Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
+  if (!ok(camPos) || !ok(camLook)) { if (ok(wantPos) && ok(wantLook)) { camPos.copy(wantPos); camLook.copy(wantLook); } else { camPos.set(-40, -4, 10); camLook.set(-60, -9, 0); } }
   camera.position.copy(camPos); camera.lookAt(camLook);
 }
 
@@ -715,7 +719,7 @@ function frameBody() {
     const sp = {};
     for (const [slot, cid] of Object.entries(peerOfSlot)) { const v = mer[slot]; if (v && +slot !== myId) sp[cid] = { x: v.g.position.x, y: v.g.position.y + 1.5, z: v.g.position.z, voiced: true }; }
     const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
-    voice.update(sp, { pos: camera.position, fwd });
+    try { voice.update(sp, { pos: camera.position, fwd }); } catch (e) { /* never let voice stop the picture */ }
     const lv = voice.myLevel(); const dot = $('meMic').firstElementChild;
     dot.style.background = voice.hasMic ? (lv > 0.08 ? '#bff6ff' : '#7fb0c8') : '#4a5a6a'; dot.style.transform = `scale(${1 + Math.min(1.4, lv * 6)})`;
   }

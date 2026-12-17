@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In Transit — Part 4: Let it loose</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#141414; --muted:#77716a; --line:#e6e1d8; --here:#2b4ac0; --home:#e8418f;
+         --sans:"Geist", -apple-system, "Helvetica Neue", Arial, sans-serif; --mono:"Geist Mono", ui-monospace, Menlo, monospace; }
+  *{box-sizing:border-box}
+  html,body{margin:0; background:#e9e7e2; font-family:var(--sans); color:var(--ink); -webkit-font-smoothing:antialiased}
+  .deck{display:flex; flex-direction:column; align-items:center; gap:28px; padding:28px 0}
+  .slide{width:1280px; height:720px; background:#fff; position:relative; overflow:hidden; padding:64px 72px; display:flex; flex-direction:column}
+  .label{font-family:var(--mono); font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  h1{font-weight:600; font-size:84px; line-height:.98; letter-spacing:-3.5px; margin:18px 0 0}
+  h2{font-weight:600; font-size:52px; line-height:1.02; letter-spacing:-2px; margin:14px 0 0; max-width:900px}
+  p{font-size:22px; line-height:1.4; margin:16px 0 0; max-width:560px}
+  .muted{color:var(--muted)} .here{color:var(--here)} .home{color:var(--home)}
+  .foot{position:absolute; left:72px; right:72px; bottom:36px; display:flex; justify-content:space-between; font-family:var(--mono); font-size:12px; color:var(--muted)}
+  .stamp{position:absolute}
+  .stamp svg{width:100%; height:auto; display:block}
+  .stamp text{font-family:var(--mono); text-anchor:middle; letter-spacing:.06em}
+  .env{position:absolute; border:1.5px solid var(--ink); border-radius:4px; background:#fffdf9}
+  .env .to{font-family:var(--mono); font-size:14px; color:var(--muted); line-height:1.6; position:absolute; left:30px; top:26px}
+  .env .msg{position:absolute; left:30px; top:96px; font-size:28px; line-height:1.25; max-width:300px}
+  .bubble{display:inline-block; font-size:26px; padding:14px 20px; border-radius:20px; border:1.5px solid currentColor}
+  .cols{display:grid; grid-template-columns:1fr 1fr 1fr; gap:36px; margin-top:auto; margin-bottom:56px}
+  .cols .cap{font-size:19px; line-height:1.35; margin-top:10px}
+  .cols .stamp{position:relative; width:250px}
+  .strip{display:flex; height:54px; border:1.5px solid var(--ink); font-size:13px}
+  .strip div{display:flex; align-items:center; padding:0 7px; border-right:1px solid rgba(0,0,0,.18); white-space:nowrap; overflow:hidden}
+  .strip .asleep{background:#efece6; color:var(--muted)} .strip .busy{background:repeating-linear-gradient(-45deg,#fff 0 5px,#f1eee8 5px 7px)}
+  .q{font-size:28px; line-height:1.35; border-top:1.5px solid var(--ink); padding-top:12px}
+  .q b{font-family:var(--mono); font-size:13px; letter-spacing:.08em; display:block; color:var(--muted); font-weight:400; margin-bottom:6px}
+  @media print{ @page{size:1280px 720px; margin:0} html,body{background:#fff} .deck{padding:0; gap:0} .slide{break-after:page} }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="ink"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6"/><feComponentTransfer><feFuncA type="table" tableValues="0 .75 .95"/></feComponentTransfer></filter></svg>
+<div class="deck">
+
+  <!-- 1 -->
+  <section class="slide">
+    <div class="label">Unnatural Transformation · Part 4 · Jia Yang</div>
+    <h1>In Transit</h1>
+    <p class="muted">a message, stamped with the other person's day</p>
+    <div class="env" style="left:600px; top:150px; width:600px; height:400px">
+      <div class="to">FROM <span class="here">Jia · Los Angeles</span><br>TO <span class="home">Mom · Chengdu</span></div>
+      <div class="msg">“Got an A on the project. Going to sleep now.”</div>
+      <div id="pile1"></div>
+    </div>
+    <div class="foot"><span>jyang-1105.github.io/ACCD-MDP25/two-clocks/in-transit.html</span><span>1 / 5</span></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <div class="label">what came out</div>
+    <h2>a chat → the wait</h2>
+    <div style="position:absolute; left:72px; top:330px">
+      <div class="label" style="margin-bottom:14px">source</div>
+      <div class="bubble here">Got an A on the project.<br>Going to sleep now.</div>
+      <div class="label" style="margin-top:16px">23:30 · read</div>
+    </div>
+    <div style="position:absolute; left:470px; top:380px; font-family:var(--mono); font-size:28px; color:var(--muted)">→</div>
+    <div style="position:absolute; left:560px; top:330px; width:650px">
+      <div class="label" style="margin-bottom:14px">after</div>
+      <div style="position:relative; height:250px" id="row2"></div>
+      <div class="label">6 stamps · read 3 h 54 min later</div>
+    </div>
+    <div class="foot"><span>the words stay the same</span><span>2 / 5</span></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <div class="label">details to dig into</div>
+    <h2>the in-between stamps</h2>
+    <div class="cols">
+      <div><div id="c1"></div><div class="cap">seen, not opened<br><span class="muted">in WeChat this just looks like no reply</span></div></div>
+      <div><div id="c2"></div><div class="cap">napping<br><span class="muted">an hour where nothing happens</span></div></div>
+      <div><div id="c3"></div><div class="cap">woke up, checked phone<br><span class="muted">3:12 am in chengdu</span></div></div>
+    </div>
+    <div class="foot"><span></span><span>3 / 5</span></div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <div class="label">the process</div>
+    <h2>her day is a guess</h2>
+    <p style="max-width:780px">right now I made up mom's day. next: ask her.</p>
+    <div style="margin-top:auto; margin-bottom:60px">
+      <div class="label" style="margin-bottom:8px">mom's day (my guess) · chengdu</div>
+      <div class="strip" id="strip"></div>
+      <div style="display:flex; justify-content:space-between; font-family:var(--mono); font-size:12px; color:var(--muted); margin-top:5px"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+    </div>
+    <div class="foot"><span>part 3: two-clocks/translator.html</span><span>4 / 5</span></div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <div class="label">next</div>
+    <h2>off the screen</h2>
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:36px; margin-top:auto; margin-bottom:60px">
+      <div class="q"><b>01</b>rubber stamps + real envelopes</div>
+      <div class="q"><b>02</b>try it with classmates who have family far away</div>
+      <div class="q"><b>03</b>stamps first, words last?</div>
+    </div>
+    <div class="foot"><span></span><span>5 / 5</span></div>
+  </section>
+</div>
+
+<script>
+const DAYS = {
+  me:  { city:"Los Angeles", hex:"#2b4ac0", day:[[0,"asleep","Asleep"],[7,"free","Having breakfast"],[9,"busy","In class"],[12,"free","Lunch"],[13,"busy","In the studio"],[18,"free","Having dinner"],[20,"free","Free"],[23.5,"asleep","Asleep"]], glances:[7.05,10.6,12.25,15.4,18.3,20.6,22.8], nightGlance:null },
+  mom: { city:"Chengdu", hex:"#e8418f", day:[[0,"asleep","Asleep"],[6.5,"free","Morning walk"],[8,"busy","At the market"],[10,"free","At home"],[11.5,"free","Having lunch"],[13,"asleep","Napping"],[14,"free","Tea with friends"],[17,"busy","Cooking dinner"],[19,"free","Watching TV"],[22.5,"asleep","Asleep"]], glances:[6.6,9.4,12.1,17.4,19.4,22.3], nightGlance:3.2 }
+};
+const DIFF = 16, mod = (n,m) => ((n%m)+m)%m;
+const segAt = (p,h) => { h = mod(h,24); let s = p.day[0]; for (const d of p.day) if (d[0] <= h) s = d; return s; };
+const hm = h => { h = mod(h,24); let H = Math.floor(h), M = Math.round((h-H)*60); if (M===60){H=(H+1)%24;M=0;} return String(H).padStart(2,"0")+":"+String(M).padStart(2,"0"); };
+function run(dir, sendLocal) {
+  const S = dir==="out" ? DAYS.me : DAYS.mom, R = dir==="out" ? DAYS.mom : DAYS.me;
+  const r0 = mod(dir==="out" ? sendLocal+DIFF : sendLocal-DIFF, 24);
+  const ev = [{ t:r0, kind:"sent", label:segAt(S,sendLocal)[2], P:S, time:sendLocal }, { t:r0, kind:"pass", label:segAt(R,r0)[2], P:R }];
+  const c = []; for (let k=0;k<3;k++){ for (const d of R.day) c.push({t:d[0]+24*k,kind:"b"}); for (const g of R.glances) c.push({t:g+24*k,kind:"g"}); if (R.nightGlance!=null) c.push({t:R.nightGlance+24*k,kind:"n"}); }
+  c.sort((a,b)=>a.t-b.t);
+  for (const x of c) { if (x.t <= r0+0.01) continue; const seg = segAt(R,x.t);
+    if (x.kind==="b") { const prev = ev.filter(e=>e.kind==="pass").pop(); if (!prev || prev.label!==seg[2]) ev.push({t:x.t,kind:"pass",label:seg[2],P:R}); }
+    else if (x.kind==="g") { if (seg[1]==="asleep") continue; if (seg[1]==="busy") ev.push({t:x.t,kind:"seen",label:seg[2],P:R}); else { ev.push({t:x.t,kind:"read",label:seg[2],P:R}); break; } }
+    else if (seg[1]==="asleep") { ev.push({t:x.t,kind:"read",label:"Woke up, checked phone",P:R}); break; } }
+  return ev;
+}
+function svg(e) {
+  const col = e.P.hex, time = e.kind==="sent" ? hm(e.time) : hm(e.t), line = e.label.toUpperCase(), small = line.length > 17 ? 10 : 11.5;
+  const tag = e.kind==="sent" ? "SENT" : e.kind==="seen" ? "SEEN · NOT OPENED" : e.kind==="read" ? "READ" : "", fill = e.kind==="read";
+  return `<svg viewBox="0 0 178 106" style="filter:url(#ink);opacity:${.8+(((e.t||0)*7)%1)*.18}"><ellipse cx="89" cy="53" rx="85" ry="49" fill="${fill?col:"none"}" fill-opacity="${fill?.08:0}" stroke="${col}" stroke-width="2.2"/><ellipse cx="89" cy="53" rx="78" ry="42.5" fill="none" stroke="${col}" stroke-width="1"/><text x="89" y="31" font-size="9.5" fill="${col}">${e.P.city.toUpperCase()}</text><text x="89" y="58" font-size="21" font-weight="500" fill="${col}">${time}</text><text x="89" y="75" font-size="${small}" fill="${col}">${line}</text>${tag?`<text x="89" y="89" font-size="8" fill="${col}" letter-spacing="1.5">${tag}</text>`:""}</svg>`;
+}
+const place = (el, e, x, y, w, rot) => { const d = document.createElement("div"); d.className = "stamp"; d.style.cssText = `left:${x}px;top:${y}px;width:${w}px;transform:rotate(${rot}deg)`; d.innerHTML = svg(e); el.appendChild(d); };
+const A = run("out", 23.5);
+const p1 = document.getElementById("pile1"), spots = [[330,20],[430,110],[320,160],[440,230],[330,270],[400,190]];
+A.forEach((e,i) => place(p1, e, spots[i][0]-30, spots[i][1]-10, 180, ((i*37)%23)-11));
+const r2 = document.getElementById("row2"); A.forEach((e,i) => place(r2, e, (i%3)*215, Math.floor(i/3)*118, 200, ((i*29)%15)-7));
+const big = (id, e) => { const el = document.getElementById(id); const d = document.createElement("div"); d.className = "stamp"; d.style.position = "relative"; d.style.width = "260px"; d.innerHTML = svg(e); el.appendChild(d); };
+big("c1", A.find(e => e.kind==="seen"));
+big("c2", { kind:"pass", label:"Napping", P:DAYS.mom, t:13 });
+big("c3", run("out", 10).find(e => e.kind==="read"));
+const d = DAYS.mom.day; document.getElementById("strip").innerHTML = d.map((s,i) => { const e = i+1<d.length ? d[i+1][0] : 24; return `<div class="${s[1]}" style="width:${(e-s[0])/24*100}%">${(e-s[0])>=1.4?s[2]:""}</div>`; }).join("");
+</script>
+</body>
+</html>
