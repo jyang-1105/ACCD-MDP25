@@ -20,13 +20,13 @@ const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}" fill="${o.c || '#fff'}" 
 export const CARDS = [
   {
     step: '1 / 5', title: 'Get everyone ashore',
-    text: 'Cross the sea floor together and climb out onto the beach <b>before the sun comes up</b>.<br>Anyone still in the sea at sunrise becomes <b>sea foam</b>.',
+    text: 'Cross the sea floor together and climb out onto the beach <b>before the sun comes up</b>.<br>Every place on the way needs something <b>one of you</b> has. Nobody gets there alone.',
     svg: `<svg viewBox="0 0 400 300">${bg('#1b2160', '#2aa8df')}
       <path d="M0 240 C80 236 120 250 190 236 S300 160 330 120 L400 112 L400 300 L0 300 Z" fill="#e9dcc6" opacity=".9"/>
       <path d="M318 126 L400 118" stroke="#fff" stroke-width="2" opacity=".6"/>
       <rect x="0" y="0" width="400" height="118" fill="#000" opacity="0"/>
       <circle cx="372" cy="60" r="16" fill="#ffe7a8"/>
-      ${['CAVE', 'TRENCH', 'CURRENT', 'GATE', 'JELLYFISH', 'SHORE'].map((t, i) => T(22 + i * 72, 280 - i * (i > 3 ? 30 : 6), t, { s: 9, ls: 1, o: .85, a: 'start' })).join('')}
+      ${['CAVE', 'ANGLERFISH', 'WHALE', 'SHIP', 'JELLYFISH', 'SHORE'].map((t, i) => T(22 + i * 72, 280 - i * (i > 3 ? 30 : 6), t, { s: 9, ls: 1, o: .85, a: 'start' })).join('')}
       <path d="M30 222 C90 214 140 226 200 210 S290 150 340 110" stroke="#fff" stroke-width="2" stroke-dasharray="4 6" fill="none" opacity=".8"/>
       ${mer(60, 210, { lost: 'tail', s: .9 })}${mer(92, 206, { lost: 'sight', s: .9 })}${mer(124, 210, { lost: 'hands', s: .9 })}
       ${mer(345, 98, { s: .8 })}</svg>`,
@@ -42,8 +42,8 @@ export const CARDS = [
       ${T(200, 34, 'VOICE STAYS WITH YOU', { s: 11, ls: 2, c: C.glow })}</svg>`,
   },
   {
-    step: '3 / 5', title: 'What is left still counts',
-    text: '<b style="color:#7fb4ff">No Sight</b> — the world goes soft. But in the <b>Dark Trench</b> your echo shows the way: there, <b>you lead</b>.<br><b style="color:#ffd76a">No Tail</b> — you crawl. <b>Hold on</b> to someone who can swim.<br><b style="color:#ff8a7a">No Hands</b> — you can’t grab or pull, but you can <b>lead</b>.',
+    step: '3 / 5', title: 'Each place has one key',
+    text: '<b>Anglerfish</b> — their lights fool anyone who can see. Those who gave up <b style="color:#7fb4ff">Sight</b> sense the way by echo: they lead.<br><b>Whale</b> — only a <b style="color:#ffd76a">Tail</b> keeps up with its wake.<br><b>Ship</b> — eyes read the code, <b style="color:#ff8a7a">Hands</b> turn the wheel.<br><b>Holding on lends you what they have.</b>',
     svg: `<svg viewBox="0 0 400 300">${bg('#0d3e70', '#1d86c4')}
       <rect x="0" y="0" width="133" height="300" fill="#fff" opacity=".04"/><rect x="266" y="0" width="134" height="300" fill="#fff" opacity=".04"/>
       <g filter="url(#bl)"><defs><filter id="bl"><feGaussianBlur stdDeviation="4"/></filter></defs><circle cx="40" cy="80" r="18" fill="#7fe0ff" opacity=".6"/><rect x="70" y="60" width="40" height="70" rx="20" fill="#5aa" opacity=".5"/></g>
@@ -55,7 +55,7 @@ export const CARDS = [
   },
   {
     step: '4 / 5', title: 'Help each other through',
-    text: '<kbd>E</kbd> take hold of someone — they pull you along. <kbd>E</kbd> again to let go.<br><kbd>E</kbd> also pulls the <b>lever</b> at the Clam Gate (needs Hands).<br>Hold <kbd>Space</kbd> to <b>sing</b>: singing together pushes the jellyfish away.<br><kbd>Q</kbd> sends up a light: <b>here I am</b>.',
+    text: '<kbd>E</kbd> hold on to someone — they carry you, you share what you have. <kbd>E</kbd> again to let go.<br>At the ship: <kbd>E</kbd> at the porthole reads the code, <kbd>1</kbd>–<kbd>4</kbd> at the wheel turns it.<br>Hold <kbd>Space</kbd> to <b>sing</b> — it parts the jellyfish, and lets the echo-sensing see.<br>The storm washes back anyone alone: <b>hold on, three together</b>.',
     svg: `<svg viewBox="0 0 400 300">${bg('#0f5a96', '#2bb0e0')}
       <path d="M0 250 L400 250 L400 300 L0 300 Z" fill="#e8d6c4"/>
       <rect x="182" y="70" width="20" height="180" fill="#3f8f98"/><ellipse cx="192" cy="160" rx="16" ry="40" fill="#f0e2e6"/>
@@ -70,7 +70,8 @@ export const CARDS = [
     text: `<div class="keys">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>swim</span>
       <span>drag</span><span>look around</span>
-      <span><kbd>E</kbd></span><span>choose · hold on · let go · lever</span>
+      <span><kbd>E</kbd></span><span>choose · hold on · let go · read</span>
+      <span><kbd>1</kbd>–<kbd>4</kbd></span><span>turn the ship’s wheel</span>
       <span>hold <kbd>Space</kbd></span><span>sing</span>
       <span><kbd>Q</kbd></span><span>send up a light</span>
       <span><kbd>H</kbd></span><span>this screen</span>

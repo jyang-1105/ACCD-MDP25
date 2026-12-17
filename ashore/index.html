@@ -87,6 +87,10 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid rgba(25
 #bigGame{position:absolute;inset:0}
 #bigCode{position:absolute;left:18px;top:16px;font-size:14px;color:var(--muted)}
 #bigCode b{color:var(--ink);letter-spacing:.1em}
+input.note{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:var(--ink);font:inherit;font-size:14px}
+.logrow{display:flex;gap:14px;align-items:center;font-size:13px;color:var(--muted);margin-top:2px}
+#bigMark{position:absolute;right:18px;top:16px;font-size:13px;color:var(--muted)}
+#bigMark b{color:#ffd76a}
 #bigTimer{position:absolute;top:14px;left:50%;transform:translateX(-50%);border-radius:999px;padding:8px 18px;font-weight:600}
 #track{position:absolute;left:4vw;right:4vw;bottom:22px;height:64px}
 #track .line{position:absolute;left:0;right:0;top:40px;height:3px;background:rgba(255,255,255,.25);border-radius:3px}
@@ -113,6 +117,19 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid rgba(25
 #me{position:absolute;left:18px;top:16px;border-radius:999px;padding:8px 10px;display:flex;align-items:center;gap:8px}
 .rb{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.09)}
 .rb.lost{opacity:.3;text-decoration:line-through}
+.rb.lent{opacity:.85;outline:1px dashed rgba(255,255,255,.5)}
+.sym{display:inline-flex;width:30px;height:30px;color:var(--glow);vertical-align:middle;margin:0 3px}
+.sym svg{width:100%;height:100%}
+#toast .sym{width:26px;height:26px}
+#codePanel{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);border-radius:18px;padding:14px 20px;text-align:center}
+#codePanel .k{font-size:11px;letter-spacing:.16em;color:var(--muted);margin-bottom:8px}
+#codePanel .code{display:flex;gap:12px;justify-content:center;align-items:center}
+#codePanel .code .sym{width:48px;height:48px}
+#codePanel .opt{display:flex;flex-direction:column;align-items:center;gap:4px}
+#codePanel .opt .sym{width:36px;height:36px}
+#codePanel .slots{display:flex;gap:8px;justify-content:center;margin-top:10px}
+#codePanel .slots i{width:10px;height:10px;border-radius:50%;border:2px solid var(--glow)}
+#codePanel .slots i.on{background:var(--glow)}
 #meMic i{width:10px;height:10px;border-radius:50%;background:#4a5a6a;display:block;transition:transform .08s,background .2s}
 #help{position:absolute;right:18px;bottom:22px;color:var(--muted);font-size:12px}
 #tags{position:fixed;inset:0;pointer-events:none}
@@ -214,11 +231,14 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid rgba(25
       <div class="opts" id="bigLen"><button data-n="240">4 min</button><button data-n="360" class="on">6 min</button><button data-n="480">8 min</button></div>
       <h3>MERFOLK IN ALL (bots fill the rest)</h3>
       <div class="opts" id="bigSize"><button data-n="4">4</button><button data-n="6" class="on">6</button><button data-n="8">8</button></div>
+      <h3>ROUND NOTE (goes in the test log)</h3>
+      <input id="bigNote" class="note" placeholder="e.g. Round 2 · no voice, text only">
+      <div class="logrow"><span id="logCount"></span><button class="link" id="logDl">Download test log</button><button class="link" id="logClear">Clear</button></div>
       <button class="primary" id="bigStart" disabled style="margin-top:auto">Start</button>
     </div>
   </div>
   <div id="bigGame" class="hidden">
-    <div id="bigCode"></div>
+    <div id="bigCode"></div><div id="bigMark">press <b>M</b> to mark a moment</div>
     <div id="bigTimer" class="glass"></div>
     <div id="track"><div class="line"></div></div>
   </div>
@@ -228,7 +248,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid rgba(25
     <h2 id="bigEndTitle"></h2>
     <div class="sub" id="bigEndSub"></div>
     <svg id="net" viewBox="0 0 1000 520"></svg>
-    <div style="display:flex;gap:10px;margin-top:14px"><button class="primary" id="bigAgain">Play again</button><button id="bigMenu">Menu</button></div>
+    <div style="display:flex;gap:10px;margin-top:14px;align-items:center"><button class="primary" id="bigAgain">Play again</button><button id="bigEndLog">Download test log</button><button id="bigMenu">Menu</button></div>
   </div>
   <div id="bigCards"></div>
 </div>
@@ -237,6 +257,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid rgba(25
   <div id="top"><div id="timer" class="glass"></div><div id="zoneName"></div></div>
   <div id="toast"></div>
   <div id="me" class="glass"><span id="meRibs" style="display:flex;gap:4px"></span><span id="meMic"><i></i></span></div>
+  <div id="codePanel" class="glass hidden"></div>
   <div id="bottom"><div id="tip"></div><div id="prompt"></div></div>
   <div id="help"><kbd>H</kbd> controls</div>
 </div>

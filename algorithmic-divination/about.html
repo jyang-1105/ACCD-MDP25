@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About · Morning Sky</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap" rel="stylesheet">
+<style>
+  :root { --soft: rgba(0,0,0,.5); --line: rgba(0,0,0,.16); --fill: #f3f3f3; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #fff; color: #000; scroll-behavior: smooth; }
+  body { font: 300 17px/1.55 "Newsreader", Georgia, serif; padding: 28px 24px 80px; }
+  a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .soft { color: var(--soft); }
+  .small { font-size: 14px; }
+
+  .top { max-width: 1080px; margin: 0 auto; display: flex; justify-content: space-between; align-items: baseline; }
+  .top h1 { font-size: 20px; font-weight: 400; }
+  .top nav { display: flex; gap: 22px; }
+  .top nav a.on { text-decoration: none; }
+
+  main { max-width: 1080px; margin: 0 auto; }
+  .intro { margin-top: 72px; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: end; }
+  .intro h2 { font-size: 64px; line-height: 1; font-weight: 300; letter-spacing: -0.03em; }
+  .intro p { font-size: 20px; max-width: 30em; }
+  .intro .links { margin-top: 18px; display: flex; gap: 22px; font-size: 17px; }
+  .hero { margin-top: 40px; width: 100%; display: block; }
+
+  .toc { margin-top: 56px; padding: 18px 0; border-top: 1px solid #000; border-bottom: 1px solid var(--line); display: flex; gap: 28px; flex-wrap: wrap; }
+  .toc a { text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .toc .first { font-weight: 400; text-decoration: underline; }
+
+  section { margin-top: 96px; }
+  section > h2 { font-size: 40px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.1; }
+  section > .lead { margin-top: 12px; font-size: 19px; max-width: 34em; }
+
+  /* testing log: the part to read first */
+  #log > h2 { font-size: 56px; }
+  .strip { margin-top: 36px; display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid #000; border-bottom: 1px solid #000; }
+  .day { padding: 16px 12px 18px; text-decoration: none; display: flex; flex-direction: column; gap: 6px; border-left: 1px solid var(--line); }
+  .day:first-child { border-left: none; }
+  .day:hover { background: var(--fill); }
+  .d-num { font-size: 34px; line-height: 1; }
+  .d-wk { color: var(--soft); font-size: 14px; }
+  .mn { width: 26px; height: 26px; margin: 6px 0 2px; }
+  .mn-d { fill: #111; } .mn-l { fill: #fff; } .mn-e { fill: none; stroke: #000; stroke-width: 1; }
+  .d-sky { font-size: 14px; line-height: 1.35; }
+  .d-sub { margin-top: auto; font-size: 15px; font-style: italic; }
+  .legend-note { margin-top: 10px; font-size: 14px; }
+
+  .entry { margin-top: 56px; padding-top: 22px; border-top: 1px solid #000; display: grid; grid-template-columns: 260px 1fr; column-gap: 40px; }
+  .e-head { grid-column: 1; grid-row: 1 / span 20; align-self: start; position: sticky; top: 20px; }
+  .e-n { font-size: 14px; color: var(--soft); }
+  .e-head h3 { font-size: 30px; font-weight: 300; line-height: 1.1; margin: 4px 0 8px; }
+  .e-head p { font-size: 15px; }
+  .row { grid-column: 2; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: none; }
+  .row h4 { font-size: 14px; font-weight: 400; color: var(--soft); margin-bottom: 4px; }
+  .row.two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .row .big { font-size: 26px; line-height: 1.25; }
+  .row blockquote { font-size: 20px; line-height: 1.55; }
+  .row dl { margin-top: 12px; display: grid; grid-template-columns: 60px 1fr; gap: 6px 14px; font-size: 16px; }
+  .row dt { color: var(--soft); }
+  .row .small { margin-top: 10px; }
+  .row.hl { background: var(--fill); padding: 16px 18px; border-bottom: 1px solid #fff; }
+  .row.hl p, .row.hl li { font-size: 19px; }
+  .row ul { list-style: none; }
+  .row li { padding-left: 1.1em; text-indent: -1.1em; }
+  .row li::before { content: "— "; }
+  .score { font-size: 22px; letter-spacing: .1em; }
+  .score span { font-size: 16px; letter-spacing: 0; color: var(--soft); }
+  .looking { margin-top: 56px; padding: 26px 28px; border: 1px solid #000; }
+  .looking h3 { font-size: 26px; font-weight: 300; margin-bottom: 10px; }
+  .looking p + p { margin-top: 10px; }
+
+  /* process */
+  .cols { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .facts { list-style: none; border-top: 1px solid var(--line); }
+  .facts li { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 18px; }
+  .facts li span:first-child { color: var(--soft); }
+  pre { font: 15px/1.5 "Newsreader", Georgia, serif; background: var(--fill); padding: 16px 18px; white-space: pre-wrap; }
+  .chart { width: 100%; max-width: 760px; height: auto; margin-top: 28px; display: block; }
+  .chart .g { stroke: var(--line); } .chart .ax { font: 12px "Newsreader", Georgia, serif; fill: var(--soft); }
+  .chart .l1 { fill: none; stroke: #aaa; stroke-width: 1.5; } .chart .l2 { fill: none; stroke: #000; stroke-width: 1.5; }
+  .chart .lab { font: 14px "Newsreader", Georgia, serif; fill: #000; }
+  .smp { padding: 14px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 100px 1fr; gap: 16px; }
+  .smp p { font-size: 16px; }
+
+  .steps { margin-top: 32px; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px 28px; counter-reset: s; }
+  .steps li { counter-increment: s; }
+  .steps img { width: 100%; display: block; border: 1px solid var(--line); }
+  .steps h3 { margin-top: 12px; font-size: 20px; font-weight: 400; }
+  .steps h3::before { content: counter(s) ". "; color: var(--soft); }
+  .steps p { font-size: 16px; margin-top: 4px; }
+
+  table { margin-top: 28px; width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); }
+  th { font-weight: 400; color: var(--soft); font-size: 14px; border-bottom: 1px solid #000; }
+  td:first-child { width: 34%; }
+
+  .shots { margin-top: 28px; display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px; align-items: start; }
+  .shots img { width: 100%; display: block; border: 1px solid var(--line); }
+  .shots figcaption { margin-top: 8px; font-size: 14px; color: var(--soft); }
+  .files { list-style: none; margin-top: 24px; border-top: 1px solid #000; }
+  .files li { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 260px 1fr; gap: 20px; }
+
+  @media (max-width: 820px) {
+    .intro, .cols, .shots { grid-template-columns: 1fr; }
+    .intro h2 { font-size: 46px; }
+    .strip { grid-template-columns: repeat(4, 1fr); }
+    .day:nth-child(5) { border-left: none; }
+    .entry { grid-template-columns: 1fr; }
+    .e-head { position: static; grid-row: auto; margin-bottom: 8px; }
+    .row { grid-column: 1; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    .files li { grid-template-columns: 1fr; gap: 2px; }
+  }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1><a href="index.html" style="text-decoration:none">Morning Sky</a></h1>
+  <nav><a href="#log">Testing log</a><a href="index.html">Try it</a><a href="history.html">Past readings</a></nav>
+</div>
+
+<main>
+  <div class="intro">
+    <h2>Morning Sky</h2>
+    <div>
+      <p>I'm really into astrology, and I read horoscope apps most mornings. They all sound alike: vague, warm, and somehow always about me. So I trained a small language model only on horoscopes and gave it a ritual. Each morning it writes one reading, shaped by where the Moon and the Sun really are. Then I used it on myself for a week.</p>
+      <div class="links"><a href="index.html">Draw today's reading</a><a href="#log">Read the testing log</a><a href="model/horoscope.pt" download>Model weights (.pt)</a></div>
+    </div>
+  </div>
+  <img class="hero" src="media/05-night.jpg" alt="Morning Sky at the moment of a reading: the page has turned to night and the text is surfacing.">
+
+  <nav class="toc">
+    <a class="first" href="#log">Testing log, 7 days</a>
+    <a href="#text">The text</a>
+    <a href="#training">Training</a>
+    <a href="#ritual">The ritual</a>
+    <a href="#system">How the sky shapes the reading</a>
+    <a href="#output">The reading</a>
+    <a href="#files">Files</a>
+  </nav>
+
+  <!-- the testing log comes first -->
+  <section id="log">
+    <h2>Testing log</h2>
+    <p class="lead">Seven mornings, December 6 to 12, 2026, all for my own birthday (November 5, 2003, a Scorpio). For each day: the sky, what the oracle said, what actually happened, and which lines matched.</p>
+    <div class="strip"><a class="day" href="#day1">
+      <span class="d-num">6</span><span class="d-wk">Sun</span>
+      <svg class="mn" viewBox="-14 -14 28 28" aria-hidden="true"><circle r="11" class="mn-d"/><path d="M0,-11 A11,11 0 0 0 0,11 A9.90,11 0 0 1 0,-11 Z" class="mn-l"/><circle r="11" class="mn-e"/></svg>
+      <span class="d-sky">Moon in ♏︎ Scorpio<br>1st house</span>
+      <span class="d-sub">the day</span></a><a class="day" href="#day2">
+      <span class="d-num">7</span><span class="d-wk">Mon</span>
+      <svg class="mn" viewBox="-14 -14 28 28" aria-hidden="true"><circle r="11" class="mn-d"/><path d="M0,-11 A11,11 0 0 0 0,11 A10.78,11 0 0 1 0,-11 Z" class="mn-l"/><circle r="11" class="mn-e"/></svg>
+      <span class="d-sky">Moon in ♐︎ Sagittarius<br>2nd house</span>
+      <span class="d-sub">work & money</span></a><a class="day" href="#day3">
+      <span class="d-num">8</span><span class="d-wk">Tue</span>
+      <svg class="mn" viewBox="-14 -14 28 28" aria-hidden="true"><circle r="11" class="mn-d"/><path d="M0,-11 A11,11 0 0 0 0,11 A11.00,11 0 0 1 0,-11 Z" class="mn-l"/><circle r="11" class="mn-e"/></svg>
+      <span class="d-sky">Moon in ♐︎ Sagittarius<br>2nd house</span>
+      <span class="d-sub">work & money</span></a><a class="day" href="#day4">
+      <span class="d-num">9</span><span class="d-wk">Wed</span>
+      <svg class="mn" viewBox="-14 -14 28 28" aria-hidden="true"><circle r="11" class="mn-d"/><path d="M0,-11 A11,11 0 0 0 0,11 A10.78,11 0 0 1 0,-11 Z" class="mn-l"/><circle r="11" class="mn-e"/></svg>
+      <span class="d-sky">Moon in ♐︎ Sagittarius<br>2nd house</span>
+      <span class="d-sub">work & money</span></a><a class="day" href="#day5">
+      <span class="d-num">10</span><span class="d-wk">Thu</span>
+      <svg class="mn" viewBox="-14 -14 28 28" aria-hidden="true"><circle r="11" class="mn-d"/><path d="M0,-11 A11,11 0 0 0 0,11 A10.34,11 0 0 1 0,-11 Z" class="mn-l"/><circle r="11" class="mn-e"/></svg>
+      <span class="d-sky">Moon in ♑︎ Capricorn<br>3rd house</span>
+      <span class="d-sub">the day</span></a><a class="day" href="#day6">
+      <span class="d-num">11</span><span class="d-wk">Fri</span>
+      <svg class="mn" viewBox="-14 -14 28 28" aria-hidden="true"><circle r="11" class="mn-d"/><path d="M0,-11 A11,11 0 0 1 0,11 A9.46,11 0 0 0 0,-11 Z" class="mn-l"/><circle r="11" class="mn-e"/></svg>
+      <span class="d-sky">Moon in ♑︎ Capricorn<br>3rd house</span>
+      <span class="d-sub">the day</span></a><a class="day" href="#day7">
+      <span class="d-num">12</span><span class="d-wk">Sat</span>
+      <svg class="mn" viewBox="-14 -14 28 28" aria-hidden="true"><circle r="11" class="mn-d"/><path d="M0,-11 A11,11 0 0 1 0,11 A8.36,11 0 0 0 0,-11 Z" class="mn-l"/><circle r="11" class="mn-e"/></svg>
+      <span class="d-sky">Moon in ♒︎ Aquarius<br>4th house</span>
+      <span class="d-sub">body</span></a></div>
+    <p class="legend-note soft">The Moon as it looked that morning, the sign it was in, the house it crossed, and the subject that gave the model. Tap a day to jump to it.</p>
+    
+    <article class="entry" id="day1">
+      <header class="e-head"><span class="e-n">Day 1</span><h3>Sunday, December 6</h3><p class="soft">Drawn at 11:08 AM, Los Angeles. The sun was 33° up and still climbing.</p></header>
+      <div class="row"><h4>The sky</h4><p>A thin, fading Moon in Scorpio, crossing my 1st house. Subject: the day. Temperature 0.77. Question: none.</p></div>
+      <div class="row"><h4>The oracle</h4><p class="big">The light falls on you today. Let yourself be seen.</p></div>
+      <div class="row two"><div><h4>Lean into</h4><p>Showing up as yourself / First moves / A new haircut, a new look</p></div><div><h4>Leave for another day</h4><p>Waiting for permission / Hiding in the back</p></div></div>
+      <div class="row"><h4>What the model wrote</h4><blockquote>What you need now is that you might have to put a lot of people at the risk but with Mars and Pluto so that you can be clear and reputationate or romantic enjoyable achievement by the first two of you. Investigate the ride of people in the future, the only thing you can do to accomplish for your future and the spotlight is to have fun today, Sagittarius.</blockquote><dl><dt>Love</dt><dd>The position of the planets may bring a sense of attention in one of the more abrasive areas of your chart, so today&#x27;s planetary transits.</dd><dt>Work</dt><dd>Something you have been able to make today the further mountains out to be smoothly.</dd><dt>Body</dt><dd>Today you may find that you are so smart you can do this. You might want to discover more about the future.</dd></dl><p class="soft small">Number 2. Moon phase advice: Rest and release. Not a day to start something new.</p></div>
+      <div class="row hl"><h4>What happened</h4><p>I had an argument with someone close to me. I also started sending out resumes on my own.</p></div>
+      <div class="row hl"><h4>What matched</h4><ul><li>“attention in one of the more <em>abrasive</em> areas of your chart” — and it was the Love line</li><li>“put a lot of people at the risk”</li><li>“First moves” and “Let yourself be seen” — I started applying</li><li>But the Moon said “Not a day to start something new,” and I started anyway</li></ul></div>
+      <div class="row"><h4>How I felt</h4><p>When the argument happened, the Love line suddenly felt very specific. Quite a coincidence.</p></div>
+        <div class="row"><h4>How much I believe it</h4><p class="score">●●●○○ <span>3 of 5</span></p></div><div class="row"><h4>Note</h4><p>The model called me “Sagittarius,” but I’m a Scorpio. The Moon moved into Sagittarius the next morning.</p></div>
+    </article>
+    <article class="entry" id="day2">
+      <header class="e-head"><span class="e-n">Day 2</span><h3>Monday, December 7</h3><p class="soft">Morning, Los Angeles, while the sun was climbing (sunrise 6:45 AM, highest at 11:44 AM).</p></header>
+      <div class="row"><h4>The sky</h4><p>An unseen new Moon in Sagittarius, crossing my 2nd house. Subject: work & money. Temperature 0.76. Question: none.</p></div>
+      <div class="row"><h4>The oracle</h4><p class="big">Count what you hold. It is more than you think.</p></div>
+      <div class="row two"><div><h4>Lean into</h4><p>Checking your budget / Buying something that lasts / Valuing your own time</p></div><div><h4>Leave for another day</h4><p>Impulse spending / Lending money</p></div></div>
+      <div class="row"><h4>What the model wrote</h4><blockquote>Be careful where you feel the next few days. In other words, you may have to prove your strengths to be tory and pleasure. You will find that the time to consider confidence is also a rewarding struggle for you, so that you may be realistic about what you happen to be.</blockquote><dl><dt>Love</dt><dd>If you are going out on a long-term ambition, then allow yourself to be suspicious and done, and all will be important, but don&#x27;t stop under wraps.</dd><dt>Body</dt><dd>You&#x27;ll be in a deep touch of friends and loved ones that require them.</dd><dt>The day</dt><dd>You could find that your loved one are more important to you today, Aquarius, and you may be feeling a tighted under the weather.</dd></dl><p class="soft small">Number 3. Moon phase advice: Plant something. Write down what you want before you go to sleep.</p></div>
+      <div class="row hl"><h4>What happened</h4><p>Nothing I remember stood out.</p></div>
+      
+      
+    </article>
+    <article class="entry" id="day3">
+      <header class="e-head"><span class="e-n">Day 3</span><h3>Tuesday, December 8</h3><p class="soft">Morning, Los Angeles, while the sun was climbing (sunrise 6:46 AM, highest at 11:45 AM).</p></header>
+      <div class="row"><h4>The sky</h4><p>An unseen new Moon in Sagittarius, crossing my 2nd house. Subject: work & money. Temperature 0.75. Question: none.</p></div>
+      <div class="row"><h4>The oracle</h4><p class="big">Count what you hold. It is more than you think.</p></div>
+      <div class="row two"><div><h4>Lean into</h4><p>Checking your budget / Buying something that lasts / Valuing your own time</p></div><div><h4>Leave for another day</h4><p>Impulse spending / Lending money</p></div></div>
+      <div class="row"><h4>What the model wrote</h4><blockquote>You will find that you have a great deal to lose each other to your love interest of the day is to try to stand up financially.</blockquote><dl><dt>Love</dt><dd>Today&#x27;s planetary alignment makes this one and because there is a lot of fun that at the moment. This is a great day to start maintaining the first month of the way to cut your true situation.</dd><dt>Body</dt><dd>The current planetary alignment is bringing you the opposite time to mark in a certain situation are likely to come up with almost anything to stay close to home and family.</dd><dt>The day</dt><dd>The Sun in your opposite sign will come up to you this weekend that you must do it alone by the way. At the very least you may be trying to put yourself off the heart, but you have the best of times.</dd></dl><p class="soft small">Number 2. Moon phase advice: Plant something. Write down what you want before you go to sleep.</p></div>
+      <div class="row hl"><h4>What happened</h4><p>A friend came over to my place. A happy day.</p></div>
+      <div class="row hl"><h4>What matched</h4><ul><li>“stay close to home and family”</li><li>“you have the best of times”</li></ul></div>
+      
+    </article>
+    <article class="entry" id="day4">
+      <header class="e-head"><span class="e-n">Day 4</span><h3>Wednesday, December 9</h3><p class="soft">Morning, Los Angeles, while the sun was climbing (sunrise 6:47 AM, highest at 11:45 AM).</p></header>
+      <div class="row"><h4>The sky</h4><p>An unseen new Moon in Sagittarius, crossing my 2nd house. Subject: work & money. Temperature 0.75. Question: none.</p></div>
+      <div class="row"><h4>The oracle</h4><p class="big">Count what you hold. It is more than you think.</p></div>
+      <div class="row two"><div><h4>Lean into</h4><p>Checking your budget / Buying something that lasts / Valuing your own time</p></div><div><h4>Leave for another day</h4><p>Impulse spending / Lending money</p></div></div>
+      <div class="row"><h4>What the model wrote</h4><blockquote>You feel a lot of good fears and accomplish toward relationships. If you can see it through the changes you made, you may find that the other person is in the afternoon where you are being in charge of any relationship. Be more aware of what you don&#x27;t see everything and most people may cheer you up with your own. Don&#x27;t worry that they are doing it there for you.</blockquote><dl><dt>Love</dt><dd>The present planetary alignment makes you a little overly impressed for now, and to make your career decisions for you. Be prepared for all the things that happen in the past few weeks.</dd><dt>Body</dt><dd>The current planetary alignment makes you smile in the same old and peaceful arts.</dd><dt>The day</dt><dd>It&#x27;s unlikely the planetary energy at play the moment that you are sure to be honest about. Don&#x27;t take the initiative things too seriously.</dd></dl><p class="soft small">Number 9. Moon phase advice: Plant something. Write down what you want before you go to sleep.</p></div>
+      <div class="row hl"><h4>What happened</h4><p>School in the morning, out having fun in the afternoon. Full of energy. Went shopping and spent money.</p></div>
+      <div class="row hl"><h4>What matched</h4><ul><li>“most people may cheer you up” and “makes you smile”</li><li>The subject was money, and money came up</li><li>But it said to leave impulse spending for another day, and I went shopping</li></ul></div>
+      
+    </article>
+    <article class="entry" id="day5">
+      <header class="e-head"><span class="e-n">Day 5</span><h3>Thursday, December 10</h3><p class="soft">Morning, Los Angeles, while the sun was climbing (sunrise 6:48 AM, highest at 11:46 AM).</p></header>
+      <div class="row"><h4>The sky</h4><p>An unseen new Moon in Capricorn, crossing my 3rd house. Subject: the day. Temperature 0.76. Question: none.</p></div>
+      <div class="row"><h4>The oracle</h4><p class="big">Say the thing. Today, words travel.</p></div>
+      <div class="row two"><div><h4>Lean into</h4><p>Sending the message / Short trips / Writing it down</p></div><div><h4>Leave for another day</h4><p>Gossip / Signing in a hurry</p></div></div>
+      <div class="row"><h4>What the model wrote</h4><blockquote>A new and mood of the daily mystery to restrict more considerations with others is likely to be asked. The message to point the future is to take the lead.</blockquote><dl><dt>Love</dt><dd>Today&#x27;s astral configuration means that you may have some fun and confident that the challenge is to come to you. You might feel like trying to talk to the future when it comes to loved ones.</dd><dt>Work</dt><dd>A promotion to meet the point with a sweet person you have been thrown back into reality that is not the best time to confront yourself with all the possibility at the moment.</dd><dt>Body</dt><dd>You may find it difficult to put it in the past few months today, Sagittarius.</dd></dl><p class="soft small">Number 7. Moon phase advice: Plant something. Write down what you want before you go to sleep.</p></div>
+      <div class="row hl"><h4>What happened</h4><p>School made me tired, and my project felt genuinely difficult. Ate a lot.</p></div>
+      <div class="row hl"><h4>What matched</h4><ul><li>“You may find it difficult…” — the project really was</li><li>“Say the thing. Today, words travel.” — nothing like that happened</li></ul></div>
+      
+    </article>
+    <article class="entry" id="day6">
+      <header class="e-head"><span class="e-n">Day 6</span><h3>Friday, December 11</h3><p class="soft">Morning, Los Angeles, while the sun was climbing (sunrise 6:48 AM, highest at 11:46 AM).</p></header>
+      <div class="row"><h4>The sky</h4><p>A young crescent Moon in Capricorn, crossing my 3rd house. Subject: the day. Temperature 0.78. Question: none.</p></div>
+      <div class="row"><h4>The oracle</h4><p class="big">Say the thing. Today, words travel.</p></div>
+      <div class="row two"><div><h4>Lean into</h4><p>Sending the message / Short trips / Writing it down</p></div><div><h4>Leave for another day</h4><p>Gossip / Signing in a hurry</p></div></div>
+      <div class="row"><h4>What the model wrote</h4><blockquote>You may be in a position today but the planets indicate that you need to shift away from your heart. You may be strong and you are able to be over against your energy.</blockquote><dl><dt>Love</dt><dd>A fixed phase can produce you to be cautious today.</dd><dt>Work</dt><dd>Your solar chart is careful when you start something that could make you a fortune for a little while, but it seems to be that others most people may not be a little approached with but you could…</dd><dt>Body</dt><dd>Your best interest may make the effort to reach out and tested today, and therefore indicates that you can create an energy and distraction.</dd></dl><p class="soft small">Number 2. Moon phase advice: Begin. Small first steps take root now.</p></div>
+      <div class="row hl"><h4>What happened</h4><p>A full, productive day. Spent quite a lot of money.</p></div>
+      <div class="row hl"><h4>What matched</h4><ul><li>“Begin. Small first steps take root now.” and “You may be strong”</li><li>“something that could make you a fortune” — money again, though I spent it</li></ul></div>
+      
+    </article>
+    <article class="entry" id="day7">
+      <header class="e-head"><span class="e-n">Day 7</span><h3>Saturday, December 12</h3><p class="soft">Morning, Los Angeles, while the sun was climbing (sunrise 6:49 AM, highest at 11:46 AM).</p></header>
+      <div class="row"><h4>The sky</h4><p>A young crescent Moon in Aquarius, crossing my 4th house. Subject: body. Temperature 0.81. Question: none.</p></div>
+      <div class="row"><h4>The oracle</h4><p class="big">Go home, in whatever way you can.</p></div>
+      <div class="row two"><div><h4>Lean into</h4><p>Cooking at home / Tidying your room / Calling your family</p></div><div><h4>Leave for another day</h4><p>Late nights out / Big public moves</p></div></div>
+      <div class="row"><h4>What the model wrote</h4><blockquote>You have both been tending to do everything at once, the planets indicate that it could also be the last few weeks.</blockquote><dl><dt>Love</dt><dd>There is an opportunity to try not to come out, which will make your dreams this weekend and also impress their attitude.</dd><dt>Work</dt><dd>It is time for some real annoyance, and you could even be mindful today. The overall situation will come into your own rewards in your approach to someone whom, who has not as bad as you think.</dd><dt>The day</dt><dd>The Sun&#x27;s change over the next few days may be a change today, Scorpio.</dd></dl><p class="soft small">Number 8. Moon phase advice: Begin. Small first steps take root now.</p></div>
+      <div class="row hl"><h4>What happened</h4><p>My friend and I didn&#x27;t stay home; we went out. A little tired.</p></div>
+      <div class="row hl"><h4>What matched</h4><ul><li>The subject was the body, and I did end up tired</li><li>But the oracle said “Go home,” and to leave late nights out for another day — I did the opposite</li></ul></div>
+      
+    </article>
+    <div class="looking">
+      <h3>Looking back at the week</h3>
+      <p>The subject often fit loosely. Money came up on the days I spent money, and the body on the day I was tired. The specific advice was often the opposite of what I did: I went shopping on a "leave impulse spending" day and went out on the "go home" day.</p>
+      <p>The lines that came true were the vague ones, like "you have the best of times" or "you may find it difficult." Reading a week of horoscopes side by side, it is easy to find a match for almost every day. That says more about how I read them than about the oracle.</p>
+    </div>
+  </section>
+
+  <section id="text">
+    <h2>The text</h2>
+    <p class="lead">The model only ever read horoscopes, so everything it writes comes out in that voice, even when it makes no sense. That was the point: horoscopes are already a template, and I wanted to see what happens when a machine learns only the template.</p>
+    <div class="cols">
+      <ul class="facts">
+        <li><span>Daily horoscopes, 12 signs, 5 subjects</span><span>12,050</span></li>
+        <li><span>Horoscopes that name the Moon's sign</span><span>19,354</span></li>
+        <li><span>Together</span><span>31,404 horoscopes</span></li>
+        <li><span>Characters</span><span>9.87 million</span></li>
+        <li><span>Different characters the model knows</span><span>85</span></li>
+      </ul>
+      <div>
+        <p>Every horoscope gets a tag line on top. The tag is how the ritual talks to the model: it works out which tag to ask for, and the model writes the rest.</p>
+        <pre style="margin-top:14px">@leo/love
+You may be very surprised today, in that the person you are currently dating dares to reveal some wonderful and awe-inspiring talents…</pre>
+        <p class="small soft" style="margin-top:10px">My first version used only the first set. After feedback that the text was not enough, I added the second set, which talks about the Moon's movement a lot. That fits a ritual that is read by the Moon.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="training">
+    <h2>Training</h2>
+    <p class="lead">Character-level GPT from the class repo (minGPT). It reads one letter at a time and learns to guess the next one. Trained on my laptop's GPU.</p>
+    <svg class="chart" viewBox="0 0 640 240" role="img" aria-label="Training loss of the two models">
+  <line x1="44" x2="630" y1="194.9" y2="194.9" class="g"/><text x="36" y="198.9" class="ax" text-anchor="end">0.8</text><line x1="44" x2="630" y1="164.8" y2="164.8" class="g"/><text x="36" y="168.8" class="ax" text-anchor="end">1</text><line x1="44" x2="630" y1="134.6" y2="134.6" class="g"/><text x="36" y="138.6" class="ax" text-anchor="end">1.2</text><line x1="44" x2="630" y1="104.5" y2="104.5" class="g"/><text x="36" y="108.5" class="ax" text-anchor="end">1.4</text><line x1="44" x2="630" y1="74.3" y2="74.3" class="g"/><text x="36" y="78.3" class="ax" text-anchor="end">1.6</text><line x1="44" x2="630" y1="44.2" y2="44.2" class="g"/><text x="36" y="48.2" class="ax" text-anchor="end">1.8</text><line x1="44" x2="630" y1="14.0" y2="14.0" class="g"/><text x="36" y="18.0" class="ax" text-anchor="end">2</text><text x="44.0" y="232" class="ax" text-anchor="middle">0k</text><text x="161.2" y="232" class="ax" text-anchor="middle">2k</text><text x="278.4" y="232" class="ax" text-anchor="middle">4k</text><text x="395.6" y="232" class="ax" text-anchor="middle">6k</text><text x="512.8" y="232" class="ax" text-anchor="middle">8k</text><text x="630.0" y="232" class="ax" text-anchor="middle">10k</text>
+  <polyline points="44.0,14.0 46.9,14.0 49.9,14.0 52.8,14.0 55.7,14.0 58.6,14.0 61.6,14.0 64.5,23.8 67.4,35.4 70.4,50.9 73.3,60.3 76.2,70.3 79.2,79.4 82.1,85.8 85.0,91.4 87.9,100.9 90.9,103.4 93.8,110.1 96.7,110.8 99.7,118.4 102.6,119.0 105.5,120.1 108.5,122.5 111.4,127.2 114.3,127.8 117.2,128.7 120.2,133.3 123.1,131.6 126.0,135.8 129.0,137.4 131.9,137.5 134.8,140.5 137.8,136.6 140.7,140.0 143.6,146.2 146.6,141.3 149.5,143.4 152.4,146.1 155.3,147.8 158.3,145.9 161.2,148.1 164.1,147.7 167.1,150.3 170.0,150.0 172.9,151.7 175.8,152.1 178.8,151.4 181.7,152.7 184.6,153.9 187.6,155.3 190.5,156.0 193.4,154.9 196.4,155.2 199.3,158.5 202.2,155.7 205.2,160.5 208.1,156.5 211.0,157.2 213.9,161.1 216.9,161.0 219.8,160.1 222.7,157.8 225.7,161.9 228.6,162.2 231.5,162.4 234.5,160.4 237.4,161.0 240.3,162.3 243.2,159.9 246.2,165.1 249.1,164.8 252.0,163.9 255.0,162.7 257.9,165.7 260.8,164.8 263.8,164.8 266.7,166.3 269.6,165.5 272.5,165.4 275.5,167.7 278.4,168.1 281.3,164.1 284.3,166.6 287.2,167.5 290.1,168.5 293.0,166.8 296.0,167.8 298.9,169.2 301.8,168.1 304.8,169.9 307.7,167.5 310.6,171.7 313.6,167.2 316.5,171.3 319.4,168.1 322.3,167.8 325.3,169.5 328.2,172.6 331.1,170.1 334.1,171.8 337.0,169.4 339.9,169.2 342.9,170.6 345.8,171.6 348.7,168.0 351.7,171.9 354.6,169.7 357.5,169.2 360.4,171.3 363.4,174.1 366.3,172.0 369.2,172.1 372.2,170.1 375.1,172.7 378.0,169.6 380.9,170.2 383.9,173.1 386.8,172.8 389.7,175.7 392.7,171.6" class="l1"/><polyline points="44.0,14.0 46.9,14.0 49.9,14.0 52.8,14.0 55.7,14.0 58.6,14.0 61.6,30.0 64.5,47.6 67.4,65.6 70.4,77.2 73.3,89.0 76.2,98.9 79.2,105.4 82.1,109.5 85.0,113.5 87.9,121.0 90.9,123.9 93.8,127.9 96.7,128.9 99.7,133.9 102.6,136.3 105.5,138.0 108.5,136.6 111.4,140.6 114.3,143.1 117.2,144.6 120.2,145.2 123.1,148.5 126.0,148.1 129.0,150.6 131.9,149.8 134.8,151.9 137.8,154.1 140.7,153.6 143.6,158.1 146.6,158.0 149.5,153.7 152.4,159.2 155.3,159.6 158.3,158.1 161.2,160.5 164.1,160.2 167.1,162.4 170.0,158.7 172.9,163.2 175.8,163.4 178.8,163.2 181.7,162.7 184.6,163.2 187.6,166.5 190.5,165.3 193.4,166.5 196.4,165.6 199.3,166.0 202.2,164.5 205.2,165.5 208.1,168.5 211.0,168.5 213.9,167.2 216.9,169.7 219.8,169.0 222.7,169.3 225.7,168.3 228.6,173.0 231.5,171.5 234.5,172.7 237.4,172.2 240.3,168.5 243.2,174.5 246.2,171.6 249.1,173.6 252.0,174.4 255.0,174.9 257.9,173.5 260.8,174.1 263.8,174.0 266.7,176.8 269.6,173.5 272.5,173.9 275.5,173.6 278.4,175.7 281.3,175.1 284.3,175.0 287.2,177.2 290.1,173.4 293.0,175.1 296.0,175.3 298.9,176.1 301.8,178.7 304.8,177.6 307.7,179.6 310.6,178.4 313.6,177.8 316.5,178.5 319.4,179.0 322.3,177.6 325.3,176.3 328.2,180.2 331.1,179.4 334.1,178.2 337.0,178.6 339.9,179.1 342.9,181.0 345.8,182.4 348.7,181.6 351.7,181.1 354.6,181.1 357.5,181.2 360.4,180.6 363.4,181.5 366.3,180.8 369.2,179.1 372.2,179.5 375.1,180.5 378.0,181.5 380.9,179.6 383.9,181.3 386.8,181.1 389.7,184.2 392.7,184.9 395.6,181.4 398.5,181.3 401.5,183.4 404.4,183.8 407.3,181.3 410.2,183.9 413.2,182.3 416.1,182.6 419.0,182.0 422.0,183.5 424.9,182.5 427.8,186.5 430.8,182.9 433.7,182.5 436.6,184.1 439.6,182.5 442.5,182.4 445.4,184.7 448.3,184.2 451.3,185.1 454.2,186.6 457.1,183.6 460.1,185.7 463.0,186.5 465.9,186.7 468.8,184.7 471.8,186.0 474.7,184.4 477.6,185.9 480.6,186.9 483.5,187.5 486.4,184.4 489.4,184.5 492.3,186.8 495.2,186.0 498.2,187.9 501.1,186.0 504.0,187.2 506.9,184.2 509.9,185.1 512.8,185.8 515.7,185.4 518.7,187.2 521.6,185.3 524.5,186.9 527.5,183.9 530.4,185.3 533.3,190.6 536.2,187.1 539.2,186.0 542.1,186.1 545.0,185.6 548.0,186.7 550.9,185.6 553.8,188.8 556.8,186.4 559.7,187.7 562.6,187.8 565.5,187.5 568.5,185.8 571.4,188.2 574.3,189.2 577.3,186.6 580.2,190.1 583.1,189.4 586.1,188.4 589.0,190.3 591.9,187.1 594.8,189.6 597.8,189.8 600.7,189.8 603.6,189.3 606.6,188.9 609.5,189.3 612.4,187.2 615.4,189.9 618.3,190.2 621.2,189.9 624.1,189.8 627.1,190.2" class="l2"/>
+  <text x="403.6" y="175.6" class="lab">first model, 0.93</text>
+  <text x="628" y="207.0" class="lab" text-anchor="end">final model, 0.81</text>
+  <text x="126.0" y="24" class="ax">both start at about 4.5, off the top</text>
+</svg>
+    <div class="cols" style="margin-top:12px">
+      <ul class="facts">
+        <li><span>First model</span><span>6 layers, 2.71M parameters, 6,000 steps</span></li>
+        <li><span>Final model</span><span>8 layers, 6.37M parameters, 10,000 steps</span></li>
+        <li><span>Final loss</span><span>0.93 → 0.81</span></li>
+      </ul>
+      <p class="small soft">Loss measures how wrong the next-letter guess is. It drops fast, then flattens: after about 8,000 steps the final model was not getting much better.</p>
+    </div>
+    <h3 style="margin-top:36px;font-size:22px;font-weight:400">What it wrote along the way</h3>
+    <div style="margin-top:10px"><div class="smp"><span class="soft">step 0</span><p>yH P  anHHfe h  ieyohe t hnt hHeGnHie  faiaHHt tiohiyooffiaitn%fa er ee%hah o th tfn%e%hathe yotHH oe houyate ee eyfyi eet ateaaaeh tetee i yt% eH hfHhHhifthfyih yan Hy   ai ifeyyfhyheafHth t%H oe%He  aty Heyfeae fia f i y ee%a…</p></div><div class="smp"><span class="soft">step 500</span><p>Be somes a something worprose this wordding froment any sear what you have dease to make the current is it&#x27;s in the poset important if you. Don&#x27;t you will be the secine itsail is spild a suctices, suce it you are in that there…</p></div><div class="smp"><span class="soft">step 2,000</span><p>Change for a new day. The consider is that one of the most lives that causes, as for today, Capricorn. Although this most likely it is important to take a crip tempted store. You can feel as it discords is or a going wrong in…</p></div><div class="smp"><span class="soft">step 9,999</span><p>Today&#x27;s planetary position indicates that exhausts your creative nature is brought in the day of the mountaining for sexual countaining creative indication. They might be resulting in physical ways, but will you even feel the…</p></div></div>
+  </section>
+
+  <section id="ritual">
+    <h2>The ritual</h2>
+    <p class="lead">Done in the morning, while the real sun is still climbing. One reading a day, and no redrawing: the same birthday on the same day always gets the same reading.</p>
+    <ol class="steps">
+      <li><img src="media/01-day.jpg" alt="The page in daylight: a ring of twelve houses with the Moon and planets in their real positions."><h3>Open it in the morning</h3><p>Enter your birthday once. The ring shows today's Moon and planets where they really are.</p></li>
+      <li><img src="media/02-ask.jpg" alt="The question step, with a typed question."><h3>Ask a question</h3><p>Words like "interview" or "love" steer the reading toward that subject, the way the class I Ching demo matched keywords.</p></li>
+      <li><img src="media/03-breathe.jpg" alt="The breathing step: the light swells and settles."><h3>Breathe with the light, twice</h3><p>The light swells as you breathe in and settles as you breathe out.</p></li>
+      <li><img src="media/04-hold.jpg" alt="Holding the Moon: a ring fills around it."><h3>Press and hold the Moon</h3><p>A ring fills around it. Let go too early and it empties.</p></li>
+      <li><img src="media/05-night.jpg" alt="The page turns to night and the reading surfaces."><h3>The sky turns to night</h3><p>The light is stirred, the day turns dark, and the reading surfaces word by word.</p></li>
+      <li><img src="media/08-card.jpg" alt="The saved reading card."><h3>Keep it</h3><p>Save the reading as a card, with that night sky behind it.</p></li>
+    </ol>
+  </section>
+
+  <section id="system">
+    <h2>How the sky shapes the reading</h2>
+    <p class="lead">Every part of the ritual changes what the model is asked, or how freely it answers.</p>
+    <table>
+      <tr><th>In the ritual</th><th>In the model</th></tr>
+      <tr><td>Your birthday</td><td>Your Sun sign becomes the tag the model writes from, like <i>@scorpio/…</i></td></tr>
+      <tr><td>The Moon's house today</td><td>The subject: love (5th, 7th, 8th), work and money (2nd, 10th), body (4th, 6th, 12th), the day (the rest)</td></tr>
+      <tr><td>Your question</td><td>Keywords can turn the subject toward love, work or body</td></tr>
+      <tr><td>The Moon's phase</td><td>Temperature, how random the model is. A fuller Moon writes wilder text, and the light gets brighter</td></tr>
+      <tr><td>The real Sun at your location</td><td>While it climbs, the reading is clearest. After noon it gets hazier as the Sun sinks; after dark, hazier still</td></tr>
+      <tr><td>Birthday and date</td><td>The random seed, so a day's reading never changes</td></tr>
+      <tr><td>Your birthday, on the day</td><td>The model switches to its birthday horoscopes</td></tr>
+    </table>
+  </section>
+
+  <section id="output">
+    <h2>The reading</h2>
+    <p class="lead">An oracle line chosen by the house, what to lean into and what to leave for another day, the Sun's path for the day, and the model's own words: one main reading and three short ones for love, work and body.</p>
+    <div class="shots">
+      <figure><img src="media/06-reading.jpg" alt="A finished reading with love, work and body lines."><figcaption>A finished reading. The question turned it toward work.</figcaption></figure>
+      <figure><img src="media/07-sun.jpg" alt="Today's sun path and Moon advice."><figcaption>The Sun's path today, worked out for the reader's location.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="files">
+    <h2>Files</h2>
+    <ul class="files">
+      <li><span>Model weights</span><span><a href="model/horoscope.pt" download>horoscope.pt</a> <span class="soft">(PyTorch state dict, 8 layers, 6.37M parameters)</span></span></li>
+      <li><span>Testing log as a file</span><span><a href="https://github.com/jyang-1105/ACCD-MDP25/blob/main/algorithmic-divination/testing-log.md">testing-log.md</a></span></li>
+      <li><span>Code</span><span><a href="https://github.com/jyang-1105/ACCD-MDP25/tree/main/algorithmic-divination">GitHub folder</a> <span class="soft">— based on the class repo AlgorithmicDivination (Karpathy's minGPT)</span></span></li>
+      <li><span>Training text</span><span>karthiksagarn/astro_horoscope (Apache-2.0) and chloeliu/horoscope-chat, on Hugging Face</span></li>
+      <li><span>Sky positions</span><span>Meeus, <i>Astronomical Algorithms</i>; JPL planetary elements (Standish)</span></li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

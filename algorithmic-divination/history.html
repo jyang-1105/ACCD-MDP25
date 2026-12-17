@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Past readings · Morning Sky</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 300 16px/1.5 "Newsreader", Georgia, serif; color: #000; background: #fff; padding: 28px 24px 60px; display: flex; flex-direction: column; align-items: center; }
+  header { width: 100%; display: flex; justify-content: space-between; align-items: baseline; }
+  header h1 { font-size: 20px; font-weight: 400; }
+  a { color: inherit; text-underline-offset: 3px; }
+  main { width: 100%; max-width: 620px; margin-top: 48px; }
+  .soft { color: rgba(0, 0, 0, 0.5); }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  .top h2 { font-size: 32px; font-weight: 300; letter-spacing: -0.015em; }
+  button { font: inherit; background: none; border: 1px solid #000; border-radius: 999px; padding: 8px 18px; cursor: pointer; }
+  button:hover { background: #000; color: #fff; }
+  article { border-top: 1px solid rgba(0, 0, 0, 0.5); padding: 22px 0 30px; margin-top: 28px; }
+  .date { font-size: 22px; }
+  .sky { margin-top: 4px; }
+  .asked { margin-top: 14px; }
+  .main { margin-top: 14px; font-size: 20px; line-height: 1.55; }
+  dl { margin-top: 16px; display: grid; grid-template-columns: 70px 1fr; gap: 8px 16px; }
+  dt { color: rgba(0, 0, 0, 0.5); }
+  .meta { margin-top: 16px; font-size: 15px; }
+  .empty { margin-top: 32px; font-size: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Morning Sky</h1>
+  <a href="index.html">Today</a>
+</header>
+<main>
+  <div class="top">
+    <h2>Past readings</h2>
+    <button id="copy">Copy all as text</button>
+  </div>
+  <p class="soft" id="who" style="margin-top:6px"></p>
+  <div id="list"></div>
+</main>
+<script>
+  const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");
+  const ORD = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
+  const LIGHT = { rising: "the sun was climbing", falling: "the sun was sinking", dark: "the sun was down" };
+  let items = [];
+  try {
+    items = Object.keys(localStorage)
+      .filter((k) => k.startsWith("ad.reading."))
+      .map((k) => {
+        const [, , birth, date] = k.split(".");
+        return { birth, date, r: JSON.parse(localStorage.getItem(k)) };
+      })
+      .sort((a, b) => (a.date < b.date ? 1 : -1));
+  } catch {}
+
+  const fmtDate = (d) => new Date(d + "T12:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const skyLine = (r) => r.sky
+    ? `Moon in ${cap(r.sky.moon)}, ${r.sky.phase}, your ${ORD[r.sky.house]} house`
+    : "";
+  const whenLine = (r) => `Drawn at ${r.drawnAt}${r.light ? `, while ${LIGHT[r.light]}` : ""}. Temperature ${r.temperature}. Number ${r.number}.`;
+
+  const list = document.getElementById("list");
+  const births = [...new Set(items.map((i) => i.birth))];
+  document.getElementById("who").textContent = items.length
+    ? `${items.length} reading${items.length > 1 ? "s" : ""} saved in this browser, for birthday ${births.join(", ")}.`
+    : "";
+  if (!items.length) {
+    list.innerHTML = '<p class="empty soft">No readings are saved in this browser yet. Readings stay in the browser they were drawn in.</p>';
+  }
+  for (const { birth, date, r } of items) {
+    const a = document.createElement("article");
+    a.innerHTML = `
+      <p class="date"></p>
+      <p class="sky soft"></p>
+      ${r.question ? '<p class="asked soft"></p>' : ""}
+      <p class="main"></p>
+      <dl></dl>
+      <p class="meta soft"></p>`;
+    a.querySelector(".date").textContent = fmtDate(date) + (births.length > 1 ? `  (${birth})` : "");
+    a.querySelector(".sky").textContent = skyLine(r);
+    if (r.question) a.querySelector(".asked").textContent = `Asked: “${r.question}”`;
+    a.querySelector(".main").textContent = r.main || r.text || "";
+    const dl = a.querySelector("dl");
+    for (const [label, text] of r.extra || []) {
+      const dt = document.createElement("dt"); dt.textContent = label;
+      const dd = document.createElement("dd"); dd.textContent = text;
+      dl.append(dt, dd);
+    }
+    a.querySelector(".meta").textContent = whenLine(r);
+    list.appendChild(a);
+  }
+
+  document.getElementById("copy").onclick = async () => {
+    const text = items.map(({ birth, date, r }) => [
+      `## ${fmtDate(date)} (birthday ${birth})`,
+      skyLine(r),
+      r.question ? `Asked: "${r.question}"` : "No question",
+      "",
+      r.main || r.text || "",
+      ...(r.extra || []).map(([l, t]) => `- ${l}: ${t}`),
+      "",
+      whenLine(r),
+    ].join("\n")).join("\n\n");
+    try {
+      await navigator.clipboard.writeText(text || "No readings saved in this browser.");
+      document.getElementById("copy").textContent = "Copied";
+    } catch {
+      prompt("Copy this:", text);
+    }
+  };
+</script>
+</body>
+</html>

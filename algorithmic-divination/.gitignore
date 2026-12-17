@@ -18,3 +18,4 @@ horoscope.csv
 !model/horoscope.pt
 out2/
 horoscope_chat.csv
+!model/weights.bin
