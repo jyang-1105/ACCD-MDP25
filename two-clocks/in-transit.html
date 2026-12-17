@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In Transit</title>
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#141414; --muted:#77716a; --line:#e6e1d8; --sleep:#efece6; --here:#2b4ac0; --home:#e8418f;
+         --sans:"Geist", -apple-system, "Helvetica Neue", Arial, sans-serif; --mono:"Geist Mono", ui-monospace, Menlo, monospace; }
+  *{box-sizing:border-box}
+  body{margin:0; background:#fff; color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.5; -webkit-font-smoothing:antialiased}
+  main{max-width:860px; margin:0 auto; padding:56px 24px 100px}
+  .label{font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  h1{font-weight:600; font-size:48px; line-height:1; letter-spacing:-2px; margin:14px 0 8px}
+  .sub{color:var(--muted); margin:0}
+  a{color:inherit; text-underline-offset:3px}
+  .here{color:var(--here)} .home{color:var(--home)} .muted{color:var(--muted)}
+
+  .controls{display:flex; flex-wrap:wrap; gap:18px 28px; align-items:flex-end; margin:36px 0 18px; padding-top:18px; border-top:1px solid var(--line)}
+  .seg{display:inline-flex; border:1px solid var(--ink); border-radius:4px; overflow:hidden}
+  .seg button{font:500 13px var(--sans); padding:8px 14px; border:0; background:#fff; color:var(--ink); cursor:pointer}
+  .seg button + button{border-left:1px solid var(--ink)}
+  .seg button[aria-pressed="true"]{background:var(--ink); color:#fff}
+  .field{display:flex; flex-direction:column; gap:6px}
+  .when{display:flex; align-items:center; gap:6px 12px; flex-wrap:wrap}
+  input[type=range]{width:220px; accent-color:var(--ink)}
+  .when output{font-family:var(--mono); font-size:13px; white-space:nowrap}
+  .btn{font:500 14px var(--sans); padding:9px 18px; border-radius:4px; border:1px solid var(--ink); background:var(--ink); color:#fff; cursor:pointer}
+  .btn.ghost{background:#fff; color:var(--ink)}
+  .linkbtn{font:12px var(--mono); background:none; border:0; padding:0; color:var(--muted); text-decoration:underline; text-underline-offset:3px; cursor:pointer}
+
+  /* postcard */
+  .card{position:relative; border:1px solid var(--ink); border-radius:4px; min-height:330px; display:grid; grid-template-columns:1fr 1fr; overflow:hidden; background:#fff}
+  .card .left{padding:22px 22px 18px; border-right:1px dashed var(--line); display:flex; flex-direction:column; gap:10px}
+  .addr{font-family:var(--mono); font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:2px}
+  .addr b{font-weight:500; color:var(--ink)}
+  textarea{font:400 22px/1.35 var(--sans); letter-spacing:-.3px; border:0; resize:none; padding:0; margin-top:22px; color:var(--ink); outline:none; min-height:110px; background:transparent}
+  .gloss{font-size:13px; color:var(--muted); min-height:18px}
+  .stamps{position:relative}
+  .stamp{position:absolute; width:178px; height:106px; opacity:0; transform:translate(-50%,-50%) rotate(var(--r)) scale(1.25); transition:opacity .18s, transform .22s cubic-bezier(.2,1.6,.4,1)}
+  .stamp.on{opacity:.9; transform:translate(-50%,-50%) rotate(var(--r)) scale(1)}
+  .stamp svg{width:100%; height:100%; overflow:visible}
+  .stamp text{font-family:var(--mono); text-anchor:middle; letter-spacing:.06em}
+
+  /* journey */
+  .journey{margin-top:30px}
+  .track{position:relative; height:46px; margin-top:8px}
+  .band{position:absolute; top:0; height:100%; border-left:1px solid #fff; padding:6px 8px; font-size:12px; line-height:1.2; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+  .band.asleep{background:var(--sleep); color:var(--muted)}
+  .band.busy{background:repeating-linear-gradient(135deg,#fff 0 5px,#f1eee8 5px 7px); }
+  .band.free{background:#fff; box-shadow:inset 0 0 0 1px var(--line)}
+  .track.mine .band{font-size:11px; height:100%}
+  .rowlab{display:flex; justify-content:space-between; margin-top:18px}
+  .dot{position:absolute; margin-left:-1px; top:-7px; width:2px; height:60px; background:var(--ink); transition:none}
+  .dot::after{content:""; position:absolute; top:-5px; left:-5px; width:12px; height:12px; border-radius:50%; background:var(--ink)}
+  .glance{position:absolute; bottom:-14px; width:9px; height:9px; margin-left:-4.5px; border-radius:50%; border:1.5px solid var(--home); background:#fff; opacity:0}
+  .glance.read{background:var(--home)}
+  .glance.on{opacity:1}
+  .mine .glance{border-color:var(--here)} .mine .glance.read{background:var(--here)}
+  .ticks{position:relative; height:18px; margin-top:16px; font-family:var(--mono); font-size:10px; color:var(--muted)}
+  .ticks span{position:absolute; transform:translateX(-50%); white-space:nowrap}
+  @media (max-width:680px){ .ticks .alt{display:none} }
+  .trackwrap{position:relative}
+
+  .result{margin-top:34px; border-top:1px solid var(--line); padding-top:18px; min-height:120px}
+  .result .big{font-size:26px; line-height:1.3; letter-spacing:-.5px; max-width:720px; margin:8px 0 10px}
+  .result p{margin:0 0 6px; max-width:640px}
+  ol.log{list-style:none; padding:0; margin:18px 0 0; font-family:var(--mono); font-size:12px; color:var(--muted); columns:2; column-gap:28px}
+  ol.log li{padding:3px 0; break-inside:avoid}
+  ol.log li b{font-weight:500}
+  footer{margin-top:56px; font-family:var(--mono); font-size:12px; display:flex; gap:22px; flex-wrap:wrap}
+
+  @media (max-width:680px){
+    h1{font-size:38px}
+    .card{grid-template-columns:1fr} .card .left{border-right:0; border-bottom:1px dashed var(--line)}
+    .stamps{min-height:300px}
+    .stamp{width:150px; height:90px}
+    ol.log{columns:1}
+    input[type=range]{width:170px}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="ink" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="grain"/>
+    <feDisplacementMap in="SourceGraphic" in2="grain" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.035 0.6" numOctaves="2" seed="3" result="smear"/>
+    <feColorMatrix in="smear" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.4 0 0 0 2.15" result="mask"/>
+    <feComposite in="rough" in2="mask" operator="in"/>
+  </filter>
+</svg>
+
+<main>
+  <div class="label">Unnatural Transformation · Part 2 · Prototype · Jia Yang</div>
+  <h1>In Transit</h1>
+  <p class="sub">What a message passes through before it’s read.</p>
+
+  <div class="controls">
+    <div class="field">
+      <span class="label">Direction</span>
+      <div class="seg" role="group" aria-label="Direction">
+        <button type="button" data-dir="out" aria-pressed="true">You → Mom</button>
+        <button type="button" data-dir="in" aria-pressed="false">Mom → You</button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="label">Sent at <span id="senderPlace">(LA)</span></span>
+      <div class="when">
+        <input id="when" type="range" min="0" max="95" step="1" aria-label="Send time">
+        <output id="whenOut"></output>
+      </div>
+    </div>
+    <div class="field" style="flex-direction:row; gap:14px; align-items:center">
+      <button class="btn" id="send" type="button">Send</button>
+      <button class="linkbtn" id="now" type="button">use the real time now</button>
+    </div>
+  </div>
+
+  <div class="card" id="card">
+    <div class="left">
+      <div class="addr"><span>from <b id="from">Jia · Los Angeles</b></span><span>to <b id="to">Mom · Chengdu</b></span></div>
+      <textarea id="msg" rows="3" aria-label="Message" spellcheck="false"></textarea>
+      <div class="gloss" id="gloss"></div>
+    </div>
+    <div class="stamps" id="stamps" aria-hidden="true"></div>
+  </div>
+
+  <div class="journey">
+    <div class="rowlab"><span class="label" id="theirLab">Mom’s day · Chengdu</span><span class="label" id="clock"></span></div>
+    <div class="trackwrap">
+      <div class="track" id="theirs"></div>
+      <div class="dot" id="dot"></div>
+    </div>
+    <div class="rowlab" style="margin-top:22px"><span class="label" id="myLab">Your day · Los Angeles</span></div>
+    <div class="track mine" id="mine" style="height:30px"></div>
+    <div class="ticks" id="ticks"></div>
+  </div>
+
+  <div class="result" id="result" aria-live="polite"></div>
+
+  <footer>
+    <a href="./">Two Clocks app →</a>
+    <a href="./process.html">Process →</a>
+    <a href="../sixteen-hours/">Part 1 →</a>
+  </footer>
+</main>
+
+<script>
+/* ---------- data (same days as the Two Clocks app) ---------- */
+const DAYS = {
+  me:  { name:"You", city:"Los Angeles", short:"LA", color:"var(--here)", hex:"#2b4ac0",
+         day:[[0,"asleep","Asleep"],[7,"free","Having breakfast"],[9,"busy","In class"],[12,"free","Lunch"],[13,"busy","In the studio"],[18,"free","Having dinner"],[20,"free","Free"],[23.5,"asleep","Asleep"]],
+         glances:[7.05, 10.6, 12.25, 15.4, 18.3, 20.6, 22.8], nightGlance:null },
+  mom: { name:"Mom", city:"Chengdu", short:"CD", color:"var(--home)", hex:"#e8418f",
+         day:[[0,"asleep","Asleep"],[6.5,"free","Morning walk"],[8,"busy","At the market"],[10,"free","At home"],[11.5,"free","Having lunch"],[13,"asleep","Napping"],[14,"free","Tea with friends"],[17,"busy","Cooking dinner"],[19,"free","Watching TV"],[22.5,"asleep","Asleep"]],
+         glances:[6.6, 9.4, 12.1, 17.4, 19.4, 22.3], nightGlance:3.2 }
+};
+const DIFF = 16; // Chengdu = LA + 16 h
+const MSGS = {
+  out:{ text:"Got an A on the project. Going to sleep now.", gloss:"" },
+  in: { text:"吃饭了没？", gloss:"“Have you eaten?”" }
+};
+const HOUR_MS = 1600; // one hour of the journey = 1.6 s
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const mod = (n, m) => ((n % m) + m) % m;
+const segAt = (p, h) => { h = mod(h, 24); let s = p.day[0]; for (const d of p.day) if (d[0] <= h) s = d; return s; };
+const hm24 = h => { h = mod(h, 24); let H = Math.floor(h), M = Math.round((h - H) * 60); if (M === 60) { H = (H + 1) % 24; M = 0; } return String(H).padStart(2,"0") + ":" + String(M).padStart(2,"0"); };
+const hm12 = h => { h = mod(h, 24); let H = Math.floor(h), M = Math.round((h - H) * 60); if (M === 60) { H = (H + 1) % 24; M = 0; } const ap = H < 12 ? "AM" : "PM"; const h12 = H % 12 || 12; return h12 + ":" + String(M).padStart(2,"0") + " " + ap; };
+const dur = h => { const t = Math.round(h * 60), H = Math.floor(t / 60), M = t % 60; return (H ? H + " h " : "") + M + " min"; };
+const listify = a => a.length < 2 ? (a[0] || "") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+
+/* ---------- state ---------- */
+let dir = "out";                 // out: you → Mom, in: Mom → you
+let sendIdx = { out: 94, in: 82 }; // quarter-hours in the sender's local time (23:30 LA / 20:30 Chengdu)
+let journey = null, raf = 0, t0 = 0;
+
+const sender = () => dir === "out" ? DAYS.me : DAYS.mom;
+const receiver = () => dir === "out" ? DAYS.mom : DAYS.me;
+const toRecv = s => dir === "out" ? s + DIFF : s - DIFF;   // sender-local → receiver-local (unwrapped)
+
+/* ---------- the journey ---------- */
+function plan() {
+  const S = sender(), R = receiver();
+  const sLocal = sendIdx[dir] / 4;
+  const r0 = mod(toRecv(sLocal), 24);
+  const ev = [];
+  ev.push({ t:r0, kind:"sent", who:"s", label:"Sent", act:segAt(S, sLocal)[2] });
+  ev.push({ t:r0, kind:"pass", who:"r", label:segAt(R, r0)[2], state:segAt(R, r0)[1] });
+
+  // candidate moments in the next 36 hours of the receiver's clock
+  const cands = [];
+  for (let k = 0; k < 3; k++) {
+    for (const d of R.day) cands.push({ t:d[0] + 24 * k, kind:"boundary" });
+    for (const g of R.glances) cands.push({ t:g + 24 * k, kind:"glance" });
+    if (R.nightGlance != null) cands.push({ t:R.nightGlance + 24 * k, kind:"night" });
+  }
+  cands.sort((a, b) => a.t - b.t);
+  let readAt = null, seen = 0;
+  for (const c of cands) {
+    if (c.t <= r0 + 0.01) continue;
+    const seg = segAt(R, c.t);
+    if (c.kind === "boundary") {
+      const prev = ev.filter(e => e.who === "r" && e.kind === "pass").pop();
+      if (!prev || prev.label !== seg[2]) ev.push({ t:c.t, kind:"pass", who:"r", label:seg[2], state:seg[1] });
+    } else if (c.kind === "glance") {
+      if (seg[1] === "asleep") continue;
+      if (seg[1] === "busy") { ev.push({ t:c.t, kind:"seen", who:"r", label:seg[2] }); seen++; }
+      else { readAt = c.t; ev.push({ t:c.t, kind:"read", who:"r", label:seg[2] }); break; }
+    } else if (c.kind === "night") {
+      if (seg[1] !== "asleep") continue;
+      readAt = c.t; ev.push({ t:c.t, kind:"read", who:"r", label:"Woke up, checked phone" }); break;
+    }
+  }
+  if (readAt == null) readAt = r0 + 24;
+
+  // what the sender lived through meanwhile (in receiver hours)
+  const mine = [];
+  for (let k = -1; k < 3; k++) for (const d of S.day) {
+    const t = toRecv(d[0] + 24 * k) - (dir === "out" ? 0 : 0);
+    mine.push({ t, state:d[1], label:d[2] });
+  }
+  // normalise sender boundaries to the receiver timeline that starts at r0
+  const shift = r0 - toRecv(sLocal); // = multiple of 24
+  mine.forEach(m => m.t += shift);
+  mine.sort((a, b) => a.t - b.t);
+  const mySegs = [];
+  for (let i = 0; i < mine.length; i++) {
+    const a = mine[i], b = mine[i + 1]; if (!b) break;
+    const s = Math.max(a.t, r0), e = Math.min(b.t, readAt);
+    if (e > s + 0.001) {
+      const last = mySegs[mySegs.length - 1];
+      if (last && last.label === a.label) last.e = e; else mySegs.push({ s, e, state:a.state, label:a.label });
+    }
+  }
+  // receiver bands over the same window
+  const rb = [];
+  const passes = ev.filter(e => e.who === "r" && e.kind === "pass");
+  passes.forEach((p, i) => rb.push({ s:p.t, e: i + 1 < passes.length ? passes[i + 1].t : readAt, state:p.state, label:p.label }));
+
+  return { r0, readAt, sLocal, ev, seen, mySegs, rb };
+}
+
+/* ---------- drawing ---------- */
+function stampSVG(e, R, S) {
+  const isS = e.who === "s";
+  const P = isS ? S : R;
+  const col = P.hex;
+  const city = P.city.toUpperCase();
+  const time = isS ? hm24(journey.sLocal) : hm24(e.t);
+  let line = e.label.toUpperCase(), top = city;
+  let tag = e.kind === "sent" ? "SENT" : e.kind === "seen" ? "SEEN · NOT OPENED" : e.kind === "read" ? "READ" : "";
+  if (e.kind === "sent") line = (e.act || "").toUpperCase();
+  const small = line.length > 17 ? 10 : 11.5;
+  const filled = e.kind === "read";
+  return `<svg viewBox="0 0 178 106" style="filter:url(#ink)">
+    <ellipse cx="89" cy="53" rx="85" ry="49" fill="${filled ? col : "none"}" fill-opacity="${filled ? .08 : 0}" stroke="${col}" stroke-width="2.2"/>
+    <ellipse cx="89" cy="53" rx="78" ry="42.5" fill="none" stroke="${col}" stroke-width="1"/>
+    <text x="89" y="31" font-size="9.5" fill="${col}">${top}</text>
+    <text x="89" y="58" font-size="21" font-weight="500" fill="${col}" letter-spacing="1">${time}</text>
+    <text x="89" y="75" font-size="${small}" fill="${col}">${line}</text>
+    ${tag ? `<text x="89" y="89" font-size="8" fill="${col}" letter-spacing="1.5">${tag}</text>` : ""}
+  </svg>`;
+}
+
+// deterministic scatter: stamps pile up from the top right of the card's right half
+const SPOTS = [[62,24],[30,40],[66,58],[34,74],[70,86],[42,18],[24,62],[58,42],[40,90],[76,34],[28,26],[64,72]];
+function drawStamps() {
+  const box = $("#stamps"); box.innerHTML = "";
+  const R = receiver(), S = sender();
+  journey.ev.forEach((e, i) => {
+    const d = document.createElement("div");
+    d.className = "stamp";
+    const [x, y] = e.kind === "read" ? [50, 54] : SPOTS[i % SPOTS.length];
+    const rot = ((i * 37) % 23) - 11 + (e.kind === "read" ? -4 : 0);
+    d.style.left = x + "%"; d.style.top = y + "%"; d.style.setProperty("--r", rot + "deg");
+    d.innerHTML = stampSVG(e, R, S);
+    box.appendChild(d);
+    e.el = d;
+  });
+}
+
+function pct(t) { const { r0, readAt } = journey; return ((t - r0) / Math.max(readAt - r0, 0.25)) * 100; }
+
+function drawTracks() {
+  const th = $("#theirs"), mi = $("#mine"), tk = $("#ticks");
+  th.innerHTML = ""; mi.innerHTML = ""; tk.innerHTML = "";
+  for (const b of journey.rb) {
+    const d = document.createElement("div");
+    d.className = "band " + b.state;
+    d.style.left = pct(b.s) + "%"; d.style.width = (pct(b.e) - pct(b.s)) + "%";
+    d.textContent = b.label; d.title = b.label;
+    th.appendChild(d);
+  }
+  for (const b of journey.mySegs) {
+    const d = document.createElement("div");
+    d.className = "band " + b.state;
+    d.style.left = pct(b.s) + "%"; d.style.width = (pct(b.e) - pct(b.s)) + "%";
+    d.textContent = b.label; d.title = b.label;
+    mi.appendChild(d);
+  }
+  journey.ev.filter(e => e.kind === "seen" || e.kind === "read").forEach(e => {
+    const g = document.createElement("div");
+    g.className = "glance" + (e.kind === "read" ? " read" : "");
+    g.style.left = pct(e.t) + "%";
+    th.appendChild(g); e.dotEl = g;
+  });
+  // hour ticks in the receiver's time, with the sender's time underneath
+  const { r0, readAt } = journey; const span = readAt - r0;
+  const step = span > 12 ? 3 : span > 6 ? 2 : 1;
+  for (let h = Math.ceil(r0); h <= readAt + 0.001; h += step) {
+    const s = document.createElement("span");
+    s.style.left = pct(h) + "%";
+    const other = dir === "out" ? h - DIFF : h + DIFF;
+    s.innerHTML = `<span class="${dir === "out" ? "home" : "here"}" style="position:static">${hm24(h)}</span><span class="alt" style="position:static"> / ${hm24(other)}</span>`;
+    tk.appendChild(s);
+  }
+}
+
+function setLabels() {
+  const S = sender(), R = receiver();
+  $("#from").textContent = dir === "out" ? "Jia · Los Angeles" : "Mom · Chengdu";
+  $("#to").textContent = dir === "out" ? "Mom · Chengdu" : "Jia · Los Angeles";
+  $("#senderPlace").textContent = "(" + S.city + ")";
+  $("#theirLab").textContent = (dir === "out" ? "Mom’s day · Chengdu" : "Your day · Los Angeles");
+  $("#myLab").textContent = (dir === "out" ? "Your day · Los Angeles" : "Mom’s day · Chengdu");
+  $("#theirs").parentElement.parentElement.querySelector(".rowlab .label").style.color = R.hex;
+  $("#myLab").style.color = S.hex;
+  const s = sendIdx[dir] / 4, r = toRecv(s);
+  $("#whenOut").innerHTML = `${hm12(s)} <span class="muted">· ${hm12(r)} in ${R.city}</span>`;
+  $("#when").value = sendIdx[dir];
+}
+
+function showResult(done) {
+  const box = $("#result");
+  if (!done) { box.innerHTML = `<div class="label">In transit…</div>`; return; }
+  const { r0, readAt, ev, seen, mySegs } = journey;
+  const R = receiver(), S = sender();
+  const nice = l => l.replace(/\btv\b/i, "TV");
+  const chain = arr => arr.map(nice).join(" → ");
+  const passed = [];
+  ev.filter(e => e.who === "r" && e.kind === "pass").forEach(e => { if (passed[passed.length - 1] !== e.label) passed.push(e.label); });
+  const mine = mySegs.map(m => m.label);
+  const readEv = ev[ev.length - 1];
+  const whoR = dir === "out" ? "Mom" : "You";
+  const meanwhile = dir === "out"
+    ? (mine.length === 1 && mine[0] === "Asleep" ? "You were asleep the whole time." : `Meanwhile, you: ${chain(mine)}.`)
+    : `Meanwhile, Mom: ${chain(mine)}.`;
+  const seenLine = seen ? `${dir === "out" ? "She" : "You"} saw it ${seen === 1 ? "once" : seen + " times"} without opening it.` : "";
+  box.innerHTML = `
+    <div class="label">Delivered</div>
+    <p class="big">${dur(readAt - r0)} in transit.<br><span class="muted">${chain(passed)}</span></p>
+    <p>${whoR} read it at ${hm12(readAt)}${readEv.kind === "read" ? ", " + nice(readEv.label.toLowerCase()) : ""}. ${seenLine}</p>
+    <p class="muted">${meanwhile}</p>
+    <ol class="log">${ev.map(e => {
+      const P = e.who === "s" ? S : R;
+      const t = e.who === "s" ? journey.sLocal : e.t;
+      const lo = x => x.toLowerCase().replace(/\btv\b/, "TV");
+      const what = e.kind === "sent" ? "sent · " + lo(e.act) : e.kind === "seen" ? "seen, not opened · " + lo(e.label) : e.kind === "read" ? "read · " + lo(e.label) : lo(e.label);
+      return `<li><b style="color:${P.hex}">${P.short} ${hm24(t)}</b> ${what}</li>`;
+    }).join("")}</ol>`;
+}
+
+/* ---------- animation ---------- */
+function run(animate) {
+  cancelAnimationFrame(raf);
+  journey = plan();
+  drawStamps(); drawTracks(); setLabels();
+  const dot = $("#dot");
+  const total = (journey.readAt - journey.r0) * HOUR_MS;
+  const R = receiver();
+  const finish = () => {
+    journey.ev.forEach(e => { e.el.classList.add("on"); e.dotEl && e.dotEl.classList.add("on"); });
+    dot.style.left = "100%";
+    $("#clock").textContent = `${R.short} ${hm12(journey.readAt)}`;
+    showResult(true);
+  };
+  if (!animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(); return; }
+  showResult(false);
+  t0 = performance.now();
+  const tick = now => {
+    const p = Math.min((now - t0) / total, 1);
+    const t = journey.r0 + p * (journey.readAt - journey.r0);
+    dot.style.left = pct(t) + "%";
+    $("#clock").textContent = `${R.short} ${hm12(t)}`;
+    journey.ev.forEach(e => { if (e.t <= t + 1e-6) { e.el.classList.add("on"); e.dotEl && e.dotEl.classList.add("on"); } });
+    if (p < 1) raf = requestAnimationFrame(tick); else finish();
+  };
+  raf = requestAnimationFrame(tick);
+}
+
+/* ---------- controls ---------- */
+function setDir(d) {
+  MSGS[dir].text = $("#msg").value;
+  dir = d;
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dir === d)));
+  $("#msg").value = MSGS[d].text; $("#gloss").textContent = MSGS[d].gloss;
+  run(true);
+}
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => setDir(b.dataset.dir)));
+$("#when").addEventListener("input", e => { sendIdx[dir] = +e.target.value; run(false); });
+$("#send").addEventListener("click", () => run(true));
+$("#now").addEventListener("click", () => {
+  const tz = dir === "out" ? "America/Los_Angeles" : "Asia/Shanghai";
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+  const H = +parts.find(p => p.type === "hour").value % 24, M = +parts.find(p => p.type === "minute").value;
+  sendIdx[dir] = Math.min(95, Math.round((H + M / 60) * 4));
+  run(true);
+});
+$("#msg").addEventListener("input", () => { MSGS[dir].text = $("#msg").value; $("#gloss").textContent = ""; });
+
+$("#msg").value = MSGS.out.text;
+run(true);
+</script>
+</body>
+</html>
