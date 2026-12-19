@@ -18,10 +18,14 @@
   li { padding: 8px 0; border-top: 1px solid #e6e6e6; display: grid; grid-template-columns: 150px 1fr; gap: 12px; }
   li:last-child { border-bottom: 1px solid #e6e6e6; }
   li span { color: #777; }
-  video { display: block; width: 100%; height: auto; }
+  img, video { display: block; width: 100%; height: auto; }
   figure { margin: 20px 0; }
+  figcaption { font-size: 12px; color: #777; margin-top: 6px; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .three figure { margin: 0; }
   code { font-family: Menlo, monospace; font-size: 13px; }
   @media (max-width: 600px) {
+    .three { grid-template-columns: 1fr; }
     li { grid-template-columns: 1fr; gap: 0; }
   }
 </style>
@@ -32,21 +36,40 @@
 <div class="small">CT3 · Week 13 · Virtual Materialities</div>
 <h1>Breathing Stone</h1>
 <p>Stone is the most still material there is. What if it breathed?</p>
-<p>A rock that slowly swells and shrinks, with a warm glow on its edges. Walk up to it and it reacts to you.</p>
+<p>A rock that slowly swells and shrinks, with a warm glow on its edges. Walk up to it and it breathes faster, like it noticed you.</p>
 <p class="small">Jia Yang · Unreal Engine 5, material graph</p>
 
+<h2>The question</h2>
+<p>PBR tries to copy how real materials look. A virtual material doesn't have to. It can do things a real rock never could.</p>
+<p>So I started from the most "dead" material and gave it one thing only living things have: breath.</p>
+
 <h2>Sketch</h2>
-<figure><img src="media/sketch.svg" alt="Concept sketch: a stone swelling as it breathes; a person far away, where the stone barely moves; a person close by, where it breathes faster and its edges glow orange." style="display:block;width:100%;height:auto"></figure>
+<figure><img src="media/sketch.svg" alt="Concept sketch: a stone swelling as it breathes; a person far away, where the stone barely moves; a person close by, where it breathes faster and its edges glow orange."></figure>
 
 <h2>Result</h2>
 <figure><video src="media/breathing-stone.mp4" poster="media/poster.jpg" controls playsinline preload="metadata"></video></figure>
+<div class="three">
+  <figure><img src="media/far.jpg" alt="The character far from the rock"><figcaption>Far</figcaption></figure>
+  <figure><img src="media/closer.jpg" alt="The character walking up to the rock, its edge glowing"><figcaption>Closer</figcaption></figure>
+  <figure><img src="media/near.jpg" alt="The character standing next to the swollen, glowing rock"><figcaption>Next to it</figcaption></figure>
+</div>
 
 <h2>Material</h2>
+<figure><img src="media/graph.svg" alt="Node graph: Time, times speed, Sine, times amount, times vertex normal, into World Position Offset. The sine also goes through 0.5 plus 0.5, times Fresnel, times orange, into Emissive. Distance between camera and rock controls the speed."></figure>
 <ul>
   <li><span>Breath</span><code>Time → Sine → × normal → World Position Offset</code></li>
   <li><span>Glow</span><code>Sine → × Fresnel → Emissive</code></li>
-  <li><span>You</span><code>Distance(camera, object)</code> changes the breath</li>
+  <li><span>You</span><code>Distance(camera, rock)</code> changes the breath</li>
 </ul>
+
+<h2>References</h2>
+<ul>
+  <li><span>Jakob Kudsk Steensen</span>Builds worlds in Unreal from real places. Nature turned into virtual material.</li>
+  <li><span>Andrés Reisinger</span>Hortensia Chair. A render that people wanted to sit on, so it became real.</li>
+</ul>
+
+<h2>Next</h2>
+<p>Make far and near feel more different: almost still when you're away, clearly alive when you're close. A darker ground so the glow reads better.</p>
 
 </main>
 </body>
