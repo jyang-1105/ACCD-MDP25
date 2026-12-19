@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashore — final</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#141414; --muted:#77716a; --line:#e6e1d8;
+         --sans:"Geist", -apple-system, "Helvetica Neue", Arial, sans-serif; --mono:"Geist Mono", ui-monospace, Menlo, monospace; }
+  *{box-sizing:border-box}
+  html,body{margin:0; background:#e9e7e2; font-family:var(--sans); color:var(--ink); -webkit-font-smoothing:antialiased}
+  .deck{display:flex; flex-direction:column; align-items:center; gap:28px; padding:28px 0}
+  .slide{width:1280px; height:720px; background:#fff; position:relative; overflow:hidden; padding:64px 72px; display:flex; flex-direction:column}
+  .label{font-family:var(--mono); font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+  h1{font-weight:600; font-size:96px; line-height:.95; letter-spacing:-4px; margin:16px 0 0}
+  h2{font-weight:600; font-size:54px; line-height:1.02; letter-spacing:-2px; margin:14px 0 0; max-width:820px}
+  p{font-size:21px; line-height:1.45; margin:16px 0 0; max-width:560px}
+  .muted{color:var(--muted)}
+  .foot{position:absolute; left:72px; right:72px; bottom:34px; display:flex; justify-content:space-between; font-family:var(--mono); font-size:12px; color:var(--muted)}
+  .img{position:absolute; background-size:cover; background-position:center; border-radius:4px}
+  .slot{position:absolute; border:1.5px dashed #c9c3b8; border-radius:4px; display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:13px; color:var(--muted)}
+  .rules{display:grid; grid-template-columns:repeat(4,1fr); gap:28px; margin-top:auto; margin-bottom:58px}
+  .rules div{border-top:1.5px solid var(--ink); padding-top:12px; font-size:21px; line-height:1.35}
+  .rules div small{display:block; font-size:15px; line-height:1.4; color:var(--muted); margin-top:8px}
+  .rules b{display:block; font-family:var(--mono); font-size:12px; font-weight:400; color:var(--muted); letter-spacing:.08em; margin-bottom:8px}
+  .grid6{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:28px}
+  .grid6 figure{margin:0}
+  .grid6 .ph{height:178px; background-size:cover; background-position:center; border-radius:3px}
+  .grid6 figcaption{font-family:var(--mono); font-size:12px; color:var(--muted); margin-top:6px}
+  .grid6 figcaption span{color:var(--ink)}
+  table.ch{border-collapse:collapse; width:100%; margin-top:30px; font-size:21px}
+  table.ch td{border-top:1px solid var(--line); padding:11px 14px 11px 0; vertical-align:top}
+  table.ch td:first-child{color:var(--muted); width:46%}
+  table.ch td.arrow{width:30px; color:var(--muted); font-family:var(--mono)}
+  .bars{position:absolute; left:640px; top:215px; width:568px}
+  .bar{display:grid; grid-template-columns:200px 1fr 60px; align-items:center; gap:12px; margin-bottom:14px; font-size:16px}
+  .bar .track{height:22px; background:#f1eee8; border-radius:2px; overflow:hidden}
+  .bar .fill{height:100%; background:var(--ink)}
+  .bar .n{font-family:var(--mono); font-size:13px; color:var(--muted)}
+  .cap{font-family:var(--mono); font-size:12px; color:var(--muted); margin-top:6px}
+  .stack{display:flex; height:34px; border-radius:2px; overflow:hidden; margin-top:10px}
+  .stack div{display:flex; align-items:center; padding:0 10px; font-family:var(--mono); font-size:12px; white-space:nowrap}
+  .nums{display:grid; grid-template-columns:repeat(4,1fr); gap:24px; margin-top:26px}
+  .nums div{border-top:1.5px solid var(--ink); padding-top:10px}
+  .nums b{display:block; font-size:34px; font-weight:600; letter-spacing:-1px}
+  .nums span{font-size:14px; color:var(--muted)}
+  @media print{ @page{size:1280px 720px; margin:0} html,body{background:#fff} .deck{padding:0; gap:0} .slide{break-after:page} }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <!-- 1 -->
+  <section class="slide">
+    <div class="label">Unnatural Transformation · Final · Jia Yang</div>
+    <h1>Ashore</h1>
+    <p>Six players. Each of you gives up one thing (hands, sight or tail) and the group has to get everyone to the shore before sunrise.</p>
+    <p class="muted">Everyone plays on their own laptop, in the same room, talking out loud. The closer you swim to someone, the louder you hear them.</p>
+    <div class="img" style="left:640px; top:64px; width:568px; height:556px; background-image:url(img/cave2.jpg)"></div>
+    <div class="foot"><span>jyang-1105.github.io/ACCD-MDP25/ashore</span><span>1</span></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <div class="label">the source</div>
+    <h2>The Little Mermaid</h2>
+    <p>She trades her voice for legs to reach the shore. She makes the deal alone and carries the cost alone.</p>
+    <p>I didn't want to translate the love story. I wanted the trade: what is it like to give up part of yourself to get somewhere?</p>
+    <p class="muted">So the goal stayed the same as hers: get to the shore.</p>
+    <div class="img" style="left:640px; top:64px; width:568px; height:420px; background-image:url(img/rise.jpg)"></div>
+    <div class="cap" style="position:absolute; left:640px; top:492px">the last place in the game: the shore at sunrise</div>
+    <div class="foot"><span></span><span>2</span></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <div class="label">first translation · acting it out in class</div>
+    <h2 style="max-width:600px">acting without words</h2>
+    <p>My first translation was a role-play in class. Each of us got a prompt, acted it out without saying it, and the others had to guess what it was.</p>
+    <p>The guessing wasn't what stayed with me. The moment I remember is when I couldn't walk, and a group came over to help me.</p>
+    <p class="muted">Losing something wasn't the interesting part. Needing each other was.</p>
+    <div class="img" style="left:700px; top:200px; width:508px; height:286px; background-image:url(img/cave.jpg)"></div>
+    <div class="cap" style="position:absolute; left:700px; top:494px; width:508px">in the game: three altars, choose what to give up</div>
+    <div class="foot"><span></span><span>3</span></div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <div class="label">in between · a simulation</div>
+    <h2>testing the idea with bots</h2>
+    <p>Before building the game, I turned that moment into a simulation: six bots, each missing one ability, trying to cross the same sea. Then I changed one condition at a time and ran it again.</p>
+    <div class="bars">
+      <div class="label" style="margin-bottom:14px">runs where everyone made it ashore</div>
+      <div class="bar"><span>mixed losses</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="n">6 / 6</span></div>
+      <div class="bar"><span>everyone lost hands</span><div class="track"><div class="fill" style="width:0%"></div></div><span class="n">0 / 6</span></div>
+      <div class="bar"><span>everyone lost sight</span><div class="track"><div class="fill" style="width:0%"></div></div><span class="n">0 / 6</span></div>
+      <div class="bar"><span>everyone lost tail</span><div class="track"><div class="fill" style="width:0%"></div></div><span class="n">0 / 6</span></div>
+    </div>
+    <div class="rules" style="grid-template-columns:repeat(3,1fr)">
+      <div><b>MIXED LOSSES</b>everyone made it<small>6 out of 6, about 80 seconds</small></div>
+      <div><b>EVERYONE LOST THE SAME THING</b>nobody made it<small>0 out of 6, every time</small></div>
+      <div><b>WHAT IT SHOWED</b>the group only works if people are different<small>so the choice in the cave matters</small></div>
+    </div>
+    <div class="foot"><span>Room Sized Computer → System as Hypothesis</span><span>4</span></div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <div class="label">the process</div>
+    <h2>four rules</h2>
+    <p style="max-width:640px">These are what stayed the same through the role-play, the simulation and the game. Any story with a trade in it could go through them: find what is given up, make every place need it, let people lend it.</p>
+    <div class="img" style="left:820px; top:64px; width:388px; height:218px; background-image:url(img/howto.jpg)"></div>
+    <div class="cap" style="position:absolute; left:820px; top:290px">how the game explains it to players</div>
+    <div class="rules">
+      <div><b>01 · GIVE UP</b>hands, sight or tail. voice stays.<small>The mermaid lost her voice. Here it's the one thing you keep, so you can ask for help.</small></div>
+      <div><b>02 · EVERY PLACE NEEDS ONE</b>no place can be crossed with what you alone have.<small>Each part of the sea is built around one ability.</small></div>
+      <div><b>03 · HOLD ON</b>hold someone and you use what they still have.<small>Help isn't a button. You have to swim to them and stay close.</small></div>
+      <div><b>04 · TEST, LOG, CHANGE</b>play it with real people, record it, fix it.<small>The game logs every choice, every grab, every wait.</small></div>
+    </div>
+    <div class="foot"><span>rule 01 came from my teacher: keep the voice</span><span>5</span></div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <div class="label">the new input</div>
+    <h2>today: you</h2>
+    <p>You were the new input. Six different people, six choices in the cave, the same four rules.</p>
+    <p class="muted">The game drew a map of who held on to whom. In my tests with bots it looked like the one below. Today's will be ours.</p>
+    <p class="muted">It also saved a log: who gave up what, how long each place took, who was swallowed, washed back or left alone.</p>
+    <div class="img" style="left:640px; top:64px; width:568px; height:320px; background-image:url(img/lobby.jpg)"></div>
+    <div class="cap" style="position:absolute; left:640px; top:392px">the big screen: join with the room code on your own laptop</div>
+    <div class="img" style="left:640px; top:430px; width:300px; height:169px; background-image:url(img/end.jpg)"></div>
+    <div style="position:absolute; left:956px; top:432px; font-family:var(--mono); font-size:12px; color:var(--muted); width:250px; line-height:1.5">at the end: a map of who helped whom, and a log you can download</div>
+    <div class="foot"><span></span><span>6</span></div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <div class="label">what it made</div>
+    <h2 style="font-size:44px">six places, six keys</h2>
+    <div class="grid6">
+      <figure><div class="ph" style="background-image:url(img/cave.jpg)"></div><figcaption><span>witch's cave</span> · decide together who gives up what</figcaption></figure>
+      <figure><div class="ph" style="background-image:url(img/angler.jpg)"></div><figcaption><span>anglerfish deep</span> · their lights fool anyone who can see. the blind lead</figcaption></figure>
+      <figure><div class="ph" style="background-image:url(img/whale.jpg)"></div><figcaption><span>whale current</span> · only a tail keeps up with the whale</figcaption></figure>
+      <figure><div class="ph" style="background-image:url(img/ship.jpg)"></div><figcaption><span>sunken ship</span> · one reads the code, another turns the wheel</figcaption></figure>
+      <figure><div class="ph" style="background-image:url(img/jelly.jpg)"></div><figcaption><span>jellyfish</span> · sing together to open a path</figcaption></figure>
+      <figure><div class="ph" style="background-image:url(img/beach.jpg)"></div><figcaption><span>storm shore</span> · waves wash back anyone not holding on, three at once</figcaption></figure>
+    </div>
+    <div class="foot"><span></span><span>7</span></div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <div class="label">where I stepped in</div>
+    <h2 style="font-size:44px">what testing changed</h2>
+    <table class="ch" style="font-size:18px; margin-top:20px">
+      <tr><td>Losing sight meant a blurry screen. It felt bad, not interesting.</td><td class="arrow">→</td><td>You "see" by echo instead: sound shows you the shapes.</td></tr>
+      <tr><td>Losing hands was too easy. I finished alone, and it meant nothing.</td><td class="arrow">→</td><td>Every place needs one ability, so someone always needs someone.</td></tr>
+      <tr><td>The sea felt flat, one long swim.</td><td class="arrow">→</td><td>Six places, each with its own problem to solve together.</td></tr>
+      <tr><td>First test with real people: every player's screen went black.</td><td class="arrow">→</td><td>A timing bug over the network. Found it, fixed it.</td></tr>
+      <tr><td>In the story, she loses her voice.</td><td class="arrow">→</td><td>My teacher: keep the voice. Losing something else, and talking about it, is what makes people help.</td></tr>
+    </table>
+    <div style="display:flex; gap:14px; margin-top:22px">
+      <div><div class="img" style="position:relative; width:280px; height:158px; background-image:url(img/echo2.jpg)"></div><div class="cap">echo vision, without sight</div></div>
+      <div><div class="img" style="position:relative; width:280px; height:158px; background-image:url(img/ship.jpg)"></div><div class="cap">same place, with sight</div></div>
+    </div>
+    <div class="foot"><span></span><span>8</span></div>
+  </section>
+
+  <!-- solo test -->
+  <section class="slide">
+    <div class="label">solo test · Michelle + 5 bots · Dec 17</div>
+    <h2 style="font-size:44px">with bots, she was a passenger</h2>
+    <p style="max-width:600px">Michelle gave up her tail. The bots picked her up and carried her through almost the whole sea. They read the code, turned the wheel, opened the ship.</p>
+    <div style="width:600px; margin-top:22px">
+      <div class="label">her 105 seconds</div>
+      <div class="stack"><div style="width:76%; background:var(--ink); color:#fff">carried by bots · 80s</div><div style="width:17%; background:#d9d4ca">alone · 18s</div><div style="width:7%; background:#efece6"></div></div>
+    </div>
+    <div class="nums" style="width:600px">
+      <div><b>1:44</b><span>everyone ashore (limit 7:00)</span></div>
+      <div><b>0</b><span>calls for help</span></div>
+      <div><b>0</b><span>swallowed, washed back, stung</span></div>
+      <div><b>5s</b><span>to choose in the cave</span></div>
+    </div>
+    <p class="muted" style="max-width:600px; margin-top:26px">With bots, help happens automatically. Nobody has to ask. So the game only works the way I want with real people, who have to say "wait for me".</p>
+    <div class="img" style="left:760px; top:64px; width:448px; height:276px; background-image:url(img/log.jpg); background-position:left top"></div>
+    <div class="cap" style="position:absolute; left:760px; top:348px; width:448px">her test log, downloaded from the game</div>
+    <div class="foot"><span>next: bots should wait to be asked</span><span>9</span></div>
+  </section>
+
+  <!-- 8b -->
+  <section class="slide">
+    <div class="label">first test with real people · Dec 16</div>
+    <h2 style="font-size:44px; max-width:420px">it didn't work</h2>
+    <p style="max-width:420px">On the big screen everyone joined and started swimming. On their own laptops, the screen was black.</p>
+    <p style="max-width:420px">The players' screens got the "start" message a moment before they knew who was in the game. In that gap the camera broke, and never came back.</p>
+    <p class="muted" style="max-width:420px">I only found it by playing as a guest on a real network. Fixed the same night.</p>
+    <div class="img" style="left:540px; top:64px; width:668px; height:362px; background-image:url(img/test1.jpg)"></div>
+    <div class="cap" style="position:absolute; left:540px; top:434px">the big screen during the test: players joined, but on their laptops it was black</div>
+    <div class="foot"><span></span><span>10</span></div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <div class="label">why I made this</div>
+    <h2 style="font-size:44px; max-width:520px">asking for help is the hard part</h2>
+    <p style="max-width:520px">In the role-play, when I couldn't walk, people just came and helped me. It felt good. But in real life, most of us aren't good at asking for help. We try to handle everything on our own.</p>
+    <p style="max-width:520px">So I wanted a game where you can't. Everyone is missing something, and the only way to the shore is to say it out loud and hold on to someone.</p>
+    <div class="img" style="left:640px; top:64px; width:568px; height:300px; background-image:url(img/mer.jpg)"></div>
+    <div class="foot"><span></span><span>11</span></div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <div class="label">what I found</div>
+    <h2>the trade turned around</h2>
+    <p style="max-width:560px">In the story, giving something up cuts the mermaid off from everyone. In the game, it's the reason you reach for someone.</p>
+    <p style="max-width:560px">The voice she lost is the one thing everyone here keeps, so you can say "I can't see, wait for me."</p>
+    <p class="muted" style="max-width:560px">Nobody reaches the shore alone. The game only ends when the last person is out of the water.</p>
+    <div class="img" style="left:700px; top:190px; width:508px; height:410px; background-image:url(img/beach.jpg)"></div>
+    <div class="foot"><span></span><span>12</span></div>
+  </section>
+
+</div>
+</body>
+</html>

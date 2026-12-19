@@ -209,3 +209,21 @@ Number: 2
 - The subject often fit loosely (money on the days I spent money, the body on a tired day), but the actual advice was often the opposite of what I did: I shopped on "leave impulse spending" days and went out on the "go home" day.
 - The lines that "came true" were the vague ones ("you have the best of times", "you may find it difficult"). The specific ones mostly did not.
 - Reading a week of horoscopes side by side, it is easy to find a match for almost every day. That says more about how I read them than about the oracle.
+
+# In class
+
+## Reading for Michelle
+
+**Birthday:** November 2, 2002 (Sun in Scorpio)
+
+**What the oracle told her:** to stay in rather than go out, and to look after her stomach.
+
+**What happened:** She went out anyway, and nothing happened. Her stomach did feel bad.
+
+**What matched:**
+- The stomach warning: her stomach really was uncomfortable
+- The advice not to go out did not hold up: she went out and nothing happened
+
+**Her reaction:** Some parts felt reasonable and some didn't.
+
+---
