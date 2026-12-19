@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breathing Stone · Virtual Materialities</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #000; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  main { max-width: 680px; margin: 0 auto; padding: 72px 20px 120px; }
+  a { color: inherit; }
+  .small { font-size: 12px; color: #777; }
+  h1 { font-size: 44px; font-weight: 400; letter-spacing: -.03em; line-height: 1; margin: 10px 0 20px; }
+  h2 { font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; margin: 72px 0 16px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { padding: 8px 0; border-top: 1px solid #e6e6e6; display: grid; grid-template-columns: 150px 1fr; gap: 12px; }
+  li:last-child { border-bottom: 1px solid #e6e6e6; }
+  li span { color: #777; }
+  video { display: block; width: 100%; height: auto; }
+  figure { margin: 20px 0; }
+  code { font-family: Menlo, monospace; font-size: 13px; }
+  @media (max-width: 600px) {
+    li { grid-template-columns: 1fr; gap: 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<div class="small">CT3 · Week 13 · Virtual Materialities</div>
+<h1>Breathing Stone</h1>
+<p>Stone is the most still material there is. What if it breathed?</p>
+<p>A rock that slowly swells and shrinks, with a warm glow on its edges. Walk up to it and it reacts to you.</p>
+<p class="small">Jia Yang · Unreal Engine 5, material graph</p>
+
+<figure><video src="media/breathing-stone.mp4" poster="media/poster.jpg" controls playsinline preload="metadata"></video></figure>
+
+<h2>Material</h2>
+<ul>
+  <li><span>Breath</span><code>Time → Sine → × normal → World Position Offset</code></li>
+  <li><span>Glow</span><code>Sine → × Fresnel → Emissive</code></li>
+  <li><span>You</span><code>Distance(camera, object)</code> changes the breath</li>
+</ul>
+
+</main>
+</body>
+</html>
